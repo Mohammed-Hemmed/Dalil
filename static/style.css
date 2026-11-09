@@ -1811,6 +1811,38 @@ body.dark-mode .major-badge-icon {
   gap: 8px;
 }
 
+.quick-demo-box {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.quick-demo-btn {
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--brand-teal);
+  background: var(--brand-teal-light);
+  color: var(--brand-teal);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all var(--transition-fast);
+}
+
+body.dark-mode .quick-demo-btn {
+  background: rgba(0, 142, 155, 0.15);
+}
+
+.quick-demo-btn:hover {
+  background: var(--brand-teal);
+  color: #ffffff;
+}
+
 .auth-hint {
   text-align: center;
   font-size: 0.78rem;
