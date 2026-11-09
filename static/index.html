@@ -116,7 +116,7 @@
           </div>
           <div class="user-info">
             <span class="user-name" id="user-display-name">طالب جامعي</span>
-            <span class="user-status" id="user-sql-status"><i class="fa-solid fa-database status-dot"></i> قاعدة بيانات SQL</span>
+            <span class="user-status" id="user-display-major"><i class="fa-solid fa-graduation-cap"></i> علوم الحاسب وتقنية المعلومات</span>
           </div>
           <button class="logout-mini-btn" id="logout-mini-btn" onclick="handleLogout(event)" title="تسجيل الخروج" style="display: none;">
             <i class="fa-solid fa-arrow-right-from-bracket"></i>
@@ -530,7 +530,7 @@
           <div class="profile-details">
             <h4 id="settings-student-name">طالب جامعي</h4>
             <span class="profile-username" id="settings-student-username">@student</span>
-            <span class="sql-badge"><i class="fa-solid fa-database"></i> مربوط بقاعدة بيانات SQLite</span>
+            <span class="sql-badge"><i class="fa-solid fa-circle-check" style="color: #10b981;"></i> حساب طالب نشط</span>
           </div>
         </div>
 
@@ -545,7 +545,7 @@
             <option value="العلوم الإنسانية واللغات">العلوم الإنسانية واللغات (Humanities)</option>
             <option value="تخصص عام">تخصص عام (General)</option>
           </select>
-          <small class="helper-text"><i class="fa-solid fa-circle-check" style="color: #10b981;"></i> يتم حفظ وتحديث التخصص مباشرة في جدول المستخدمين في قاعدة بيانات SQL.</small>
+          <small class="helper-text"><i class="fa-solid fa-circle-check" style="color: #10b981;"></i> يتم حفظ وتحديث التخصص مباشرة في ملفك الدراسي.</small>
         </div>
 
       </div>
@@ -558,7 +558,7 @@
   </div>
 
 
-  <!-- 6. Authentication Modal (Login & Register via SQL) -->
+  <!-- 6. Authentication Modal (Login & Register) -->
   <div class="modal-overlay" id="auth-modal">
     <div class="modal-box auth-modal-box">
       <div class="modal-header">
@@ -566,7 +566,7 @@
           <i class="fa-solid fa-id-card modal-title-icon" style="color: var(--brand-teal);"></i>
           <div>
             <h3 id="auth-modal-title">تسجيل دخول الطالب الجامعي</h3>
-            <small>بوابة مصادقة الطلاب - مربوطة بقاعدة بيانات SQL</small>
+            <small>تسجيل الدخول إلى حساب الطالب الجامعي</small>
           </div>
         </div>
         <button class="modal-close-btn" onclick="closeModal('auth-modal')"><i class="fa-solid fa-xmark"></i></button>
@@ -590,8 +590,8 @@
         <!-- Login Form -->
         <form id="login-form" onsubmit="submitLogin(event)">
           <div class="settings-group">
-            <label>اسم المستخدم أو الرقم الجامعي:</label>
-            <input type="text" id="login-username" class="settings-input" placeholder="مثلاً: student" required autocomplete="username">
+            <label>اسم المستخدم، الاسم، أو الرقم الجامعي:</label>
+            <input type="text" id="login-username" class="settings-input" placeholder="مثلاً: student أو اسمك" required autocomplete="username">
           </div>
           <div class="settings-group">
             <label>كلمة المرور:</label>
@@ -600,8 +600,12 @@
           <button type="submit" class="modal-btn primary-btn auth-submit-btn" id="login-submit-btn">
             <i class="fa-solid fa-arrow-right-to-bracket"></i> دخول إلى الحساب
           </button>
-          <div class="auth-hint">
-            <span>حساب تجريبي سريع: <code>student</code> / كلمة المرور: <code>123456</code></span>
+
+          <!-- Quick 1-Click Demo Login -->
+          <div class="quick-demo-box">
+            <button type="button" class="quick-demo-btn" onclick="quickLoginDemo()">
+              <i class="fa-solid fa-bolt"></i> تجربة دخول فوري سريع بحساب: student
+            </button>
           </div>
         </form>
 
@@ -609,7 +613,7 @@
         <form id="register-form" onsubmit="submitRegister(event)" style="display: none;">
           <div class="settings-group">
             <label>اسم المستخدم (بالإنجليزية):</label>
-            <input type="text" id="reg-username" class="settings-input" placeholder="مثلاً: mohammed2025" required autocomplete="username">
+            <input type="text" id="reg-username" class="settings-input" placeholder="مثلاً: mohammed" required autocomplete="username">
           </div>
           <div class="settings-group">
             <label>الاسم الكامل للطالب:</label>
@@ -632,7 +636,7 @@
             <input type="password" id="reg-password" class="settings-input" placeholder="••••••••" required autocomplete="new-password">
           </div>
           <button type="submit" class="modal-btn primary-btn auth-submit-btn" id="register-submit-btn">
-            <i class="fa-solid fa-user-check"></i> تسجيل الحساب في قاعدة البيانات
+            <i class="fa-solid fa-user-check"></i> إنشاء الحساب والبدء الآن
           </button>
         </form>
 
