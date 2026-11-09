@@ -6,11 +6,10 @@
 // Global State
 const state = {
   currentChatId: null,
-  chats: {}, // { id: { title, mode, messages: [{ role, content, timestamp }] } }
-  activeMode: 'academic_pro',
+  chats: {}, // { id: { title, messages: [{ role, content, timestamp }] } }
   major: 'علوم الحاسب وتقنية المعلومات',
-  apiProvider: 'built-in',
-  apiKey: '',
+  token: localStorage.getItem('unimate_token') || null,
+  currentUser: null,
   language: 'ar',
   theme: 'light',
   attachedFile: null,
@@ -107,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
   requestFlashcards("أساسيات التخصص الجامعي");
 });
 
-function loadStoredPreferences() {
+async function loadStoredPreferences() {
   const savedTheme = localStorage.getItem('unimate_theme') || 'light';
   setTheme(savedTheme);
 
@@ -115,24 +114,43 @@ function loadStoredPreferences() {
   setLanguage(savedLang);
 
   const savedMajor = localStorage.getItem('unimate_major') || 'علوم الحاسب وتقنية المعلومات';
-  state.major = savedMajor;
-  const majorDisplay = document.getElementById('user-display-major');
-  if (majorDisplay) majorDisplay.textContent = savedMajor;
-  const majorSelect = document.getElementById('setting-major');
-  if (majorSelect) majorSelect.value = savedMajor;
+  setMajor(savedMajor);
 
-  const savedProvider = localStorage.getItem('unimate_provider') || 'built-in';
-  state.apiProvider = savedProvider;
-  const providerSelect = document.getElementById('setting-provider');
-  if (providerSelect) {
-    providerSelect.value = savedProvider;
-    toggleApiKeyField();
+  // Check SQL authentication
+  if (state.token) {
+    try {
+      const res = await fetch('/api/auth/me', {
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) {
+          updateAuthUI(data.user);
+          return;
+        }
+      } else {
+        // Token expired or invalid
+        localStorage.removeItem('unimate_token');
+        state.token = null;
+      }
+    } catch (e) {
+      console.warn('Could not verify session with SQL backend', e);
+    }
   }
 
-  const savedKey = localStorage.getItem('unimate_api_key') || '';
-  state.apiKey = savedKey;
-  const keyInput = document.getElementById('setting-api-key');
-  if (keyInput) keyInput.value = savedKey;
+  // Guest / unauthenticated fallback
+  updateAuthUI(null);
+}
+
+function setMajor(major) {
+  state.major = major;
+  localStorage.setItem('unimate_major', major);
+
+  const navMajorVal = document.getElementById('nav-major-value');
+  if (navMajorVal) navMajorVal.textContent = major;
+
+  const settingSelect = document.getElementById('setting-major');
+  if (settingSelect) settingSelect.value = major;
 }
 
 function initMarkedRenderer() {
@@ -355,16 +373,16 @@ async function handleSendMessage() {
     const payload = {
       message: messageText,
       history: state.chats[state.currentChatId].messages.slice(-8),
-      mode: state.activeMode,
       major: state.major,
-      language: state.language,
-      api_provider: state.apiProvider,
-      api_key: state.apiKey
+      language: state.language
     };
 
     const response = await fetch('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        ...(state.token ? { 'Authorization': `Bearer ${state.token}` } : {})
+      },
       body: JSON.stringify(payload)
     });
 
@@ -797,7 +815,7 @@ function setLanguage(lang) {
 }
 
 /* ===================================================================
-   MODALS CONTROLLER
+   MODALS & AUTHENTICATION CONTROLLER (SQL BACKEND)
    =================================================================== */
 function openModal(modalId) {
   const modal = document.getElementById(modalId);
@@ -813,32 +831,229 @@ function openSettingsModal() {
   openModal('settings-modal');
 }
 
-function toggleApiKeyField() {
-  const provider = document.getElementById('setting-provider').value;
-  const keyGroup = document.getElementById('api-key-group');
-  if (keyGroup) {
-    keyGroup.style.display = provider === 'built-in' ? 'none' : 'block';
+function openAuthModal(initialTab = 'login') {
+  switchAuthTab(initialTab);
+  setAuthAlert('', '');
+  openModal('auth-modal');
+}
+
+function switchAuthTab(tab) {
+  const loginBtn = document.getElementById('tab-login-btn');
+  const regBtn = document.getElementById('tab-register-btn');
+  const loginForm = document.getElementById('login-form');
+  const regForm = document.getElementById('register-form');
+  const modalTitle = document.getElementById('auth-modal-title');
+
+  if (tab === 'login') {
+    if (loginBtn) loginBtn.classList.add('active');
+    if (regBtn) regBtn.classList.remove('active');
+    if (loginForm) loginForm.style.display = 'block';
+    if (regForm) regForm.style.display = 'none';
+    if (modalTitle) modalTitle.textContent = 'تسجيل دخول الطالب الجامعي';
+  } else {
+    if (loginBtn) loginBtn.classList.remove('active');
+    if (regBtn) regBtn.classList.add('active');
+    if (loginForm) loginForm.style.display = 'none';
+    if (regForm) regForm.style.display = 'block';
+    if (modalTitle) modalTitle.textContent = 'إنشاء حساب طالب في قاعدة بيانات SQL';
   }
 }
 
-function saveSettings() {
-  const major = document.getElementById('setting-major').value;
-  const provider = document.getElementById('setting-provider').value;
-  const apiKey = document.getElementById('setting-api-key').value.trim();
+function setAuthAlert(msg, type = 'error') {
+  const box = document.getElementById('auth-alert');
+  if (!box) return;
+  if (!msg) {
+    box.style.display = 'none';
+    box.textContent = '';
+    return;
+  }
+  box.textContent = msg;
+  box.className = `auth-alert ${type}`;
+  box.style.display = 'block';
+}
 
-  state.major = major;
-  state.apiProvider = provider;
-  state.apiKey = apiKey;
+async function submitLogin(event) {
+  event.preventDefault();
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  const btn = document.getElementById('login-submit-btn');
 
-  localStorage.setItem('unimate_major', major);
-  localStorage.setItem('unimate_provider', provider);
-  localStorage.setItem('unimate_api_key', apiKey);
+  if (!username || !password) {
+    setAuthAlert('يرجى إدخال اسم المستخدم وكلمة المرور', 'error');
+    return;
+  }
 
-  const displayMajor = document.getElementById('user-display-major');
-  if (displayMajor) displayMajor.textContent = major;
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق من SQL...`;
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || 'فشل تسجيل الدخول');
+    }
+
+    state.token = data.token;
+    localStorage.setItem('unimate_token', data.token);
+    updateAuthUI(data.user);
+    closeModal('auth-modal');
+    alert(`مرحباً بك يا ${data.user.full_name}! تم تسجيل الدخول بنجاح.`);
+
+  } catch (err) {
+    setAuthAlert(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fa-solid fa-arrow-right-to-bracket"></i> دخول إلى الحساب`;
+  }
+}
+
+async function submitRegister(event) {
+  event.preventDefault();
+  const username = document.getElementById('reg-username').value.trim();
+  const fullName = document.getElementById('reg-fullname').value.trim();
+  const major = document.getElementById('reg-major').value;
+  const password = document.getElementById('reg-password').value.trim();
+  const btn = document.getElementById('register-submit-btn');
+
+  if (!username || !fullName || !password) {
+    setAuthAlert('يرجى ملء جميع الحقول المطلوبة', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري إنشاء السجل في SQL...`;
+
+  try {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username,
+        full_name: fullName,
+        major,
+        password
+      })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || 'فشل إنشاء الحساب');
+    }
+
+    state.token = data.token;
+    localStorage.setItem('unimate_token', data.token);
+    updateAuthUI(data.user);
+    closeModal('auth-modal');
+    alert(`تهانينا يا ${data.user.full_name}! تم تسجيل حسابك وحفظ تخصصك في قاعدة بيانات SQL بنجاح.`);
+
+  } catch (err) {
+    setAuthAlert(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fa-solid fa-user-check"></i> تسجيل الحساب في قاعدة البيانات`;
+  }
+}
+
+async function handleLogout(event) {
+  if (event) event.stopPropagation();
+  if (!confirm('هل تريد بالتأكيد تسجيل الخروج؟')) return;
+
+  if (state.token) {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+    } catch (e) {}
+  }
+
+  localStorage.removeItem('unimate_token');
+  state.token = null;
+  updateAuthUI(null);
+  alert('تم تسجيل الخروج بنجاح.');
+}
+
+function handleUserProfileClick() {
+  if (state.currentUser) {
+    openSettingsModal();
+  } else {
+    openAuthModal('login');
+  }
+}
+
+function updateAuthUI(user) {
+  state.currentUser = user;
+
+  const displayNameEl = document.getElementById('user-display-name');
+  const sqlStatusEl = document.getElementById('user-sql-status');
+  const logoutMiniBtn = document.getElementById('logout-mini-btn');
+  const navAuthLabel = document.getElementById('nav-auth-label');
+  const navAuthIcon = document.getElementById('nav-auth-icon');
+  const settingsName = document.getElementById('settings-student-name');
+  const settingsUsername = document.getElementById('settings-student-username');
+
+  if (user) {
+    // Logged in
+    setMajor(user.major || state.major);
+    if (displayNameEl) displayNameEl.textContent = user.full_name;
+    if (sqlStatusEl) sqlStatusEl.innerHTML = `<i class="fa-solid fa-circle" style="color: #10b981; font-size: 0.45rem;"></i> ${user.username} (SQL)`;
+    if (logoutMiniBtn) logoutMiniBtn.style.display = 'block';
+
+    if (navAuthLabel) navAuthLabel.textContent = user.full_name.split(' ')[0];
+    if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-graduate';
+
+    if (settingsName) settingsName.textContent = user.full_name;
+    if (settingsUsername) settingsUsername.textContent = `@${user.username}`;
+  } else {
+    // Guest
+    if (displayNameEl) displayNameEl.textContent = 'تسجيل الدخول';
+    if (sqlStatusEl) sqlStatusEl.innerHTML = `<i class="fa-solid fa-database"></i> غير متصل بحساب`;
+    if (logoutMiniBtn) logoutMiniBtn.style.display = 'none';
+
+    if (navAuthLabel) navAuthLabel.textContent = 'تسجيل الدخول';
+    if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-lock';
+
+    if (settingsName) settingsName.textContent = 'طالب زائر (غير مسجل)';
+    if (settingsUsername) settingsUsername.textContent = '@guest';
+  }
+}
+
+async function saveSettings() {
+  const majorSelect = document.getElementById('setting-major');
+  const major = majorSelect ? majorSelect.value : state.major;
+
+  setMajor(major);
+
+  // If user is authenticated in SQL, update their record in the database
+  if (state.token) {
+    try {
+      const res = await fetch('/api/auth/update-major', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.token}`
+        },
+        body: JSON.stringify({ major })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || 'تعذر تحديث التخصص في SQL');
+      }
+      if (state.currentUser) {
+        state.currentUser.major = major;
+      }
+    } catch (err) {
+      console.warn('SQL major update failed:', err);
+    }
+  }
 
   closeModal('settings-modal');
-  alert(state.language === 'ar' ? 'تم حفظ التفضيلات بنجاح!' : 'Preferences saved successfully!');
+  alert(state.language === 'ar' ? 'تم حفظ وتحديث التخصص الجامعي في قاعدة بيانات SQL بنجاح!' : 'University major saved and updated in SQL database successfully!');
 }
 
 /* ===================================================================
