@@ -1,13 +1,21 @@
 """
 UNIMATE - Your Smart University Assistant
-Backend Server powered by FastAPI
+Backend Server powered by FastAPI with SQLite Authentication
 """
 
 import os
 import sys
 import json
-import re
-import asyncio
+import sqlite3
+import hashlib
+import secrets
+from datetime import datetime
+from typing import List, Optional, Dict, Any
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request, Depends, Header
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 # Ensure utf-8 output in Windows terminals
 try:
@@ -17,16 +25,8 @@ try:
         sys.stderr.reconfigure(encoding='utf-8')
 except Exception:
     pass
-from typing import List, Optional, Dict, Any
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-import urllib.request
-import urllib.error
 
-app = FastAPI(title="UNIMATE API", description="Smart University Assistant Backend")
+app = FastAPI(title="UNIMATE API", description="Smart University Assistant Backend with SQL Authentication")
 
 # Enable CORS
 app.add_middleware(
@@ -40,6 +40,7 @@ app.add_middleware(
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
+DB_PATH = os.path.join(BASE_DIR, "unimate.db")
 
 os.makedirs(STATIC_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
@@ -48,35 +49,260 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
 
-class MessageItem(BaseModel):
-    role: str
-    content: str
+# ===================================================================
+# SQL DATABASE (SQLite) SETUP & HELPERS
+# ===================================================================
 
+def hash_password(password: str) -> str:
+    """Hash password using SHA-256 with salt."""
+    salt = "unimate_salt_2025"
+    return hashlib.sha256((password + salt).encode('utf-8')).hexdigest()
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    """Initializes SQL database tables for users, sessions, and academic records."""
+    conn = get_db()
+    cursor = conn.cursor()
+    
+    # 1. Users Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            full_name TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            major TEXT NOT NULL DEFAULT 'علوم الحاسب وتقنية المعلومات',
+            email TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    
+    # 2. Sessions Table for Authentication Tokens
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS sessions (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    # Seed initial student account if no users exist
+    cursor.execute("SELECT id FROM users WHERE username = ?", ("student",))
+    if not cursor.fetchone():
+        cursor.execute(
+            "INSERT INTO users (username, full_name, password_hash, major, email) VALUES (?, ?, ?, ?, ?)",
+            ("student", "طالب جامعي", hash_password("123456"), "علوم الحاسب وتقنية المعلومات", "student@university.edu.sa")
+        )
+    
+    conn.commit()
+    conn.close()
+
+
+init_db()
+
+
+# Dependency to get current user from token
+def get_current_user(authorization: Optional[str] = Header(None)) -> Optional[Dict[str, Any]]:
+    if not authorization:
+        return None
+    token = authorization.replace("Bearer ", "").strip()
+    if not token:
+        return None
+    
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT u.id, u.username, u.full_name, u.major, u.email, u.created_at
+        FROM users u
+        JOIN sessions s ON u.id = s.user_id
+        WHERE s.token = ?
+    """, (token,))
+    row = cursor.fetchone()
+    conn.close()
+    if row:
+        return dict(row)
+    return None
+
+
+# ===================================================================
+# AUTHENTICATION MODELS & ENDPOINTS (SQL)
+# ===================================================================
+
+class RegisterRequest(BaseModel):
+    username: str
+    full_name: str
+    password: str
+    major: Optional[str] = "علوم الحاسب وتقنية المعلومات"
+    email: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class UpdateMajorRequest(BaseModel):
+    major: str
+
+
+@app.post("/api/auth/register")
+async def register(data: RegisterRequest):
+    username = data.username.strip()
+    full_name = data.full_name.strip()
+    password = data.password.strip()
+    major = data.major.strip() if data.major else "علوم الحاسب وتقنية المعلومات"
+    email = data.email.strip() if data.email else None
+
+    if not username or not password or not full_name:
+        raise HTTPException(status_code=400, detail="يرجى ملء جميع الحقول المطلوبة")
+
+    if len(password) < 4:
+        raise HTTPException(status_code=400, detail="كلمة المرور يجب أن تكون 4 أحرف أو أرقام على الأقل")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    
+    cursor.execute("SELECT id FROM users WHERE username = ?", (username,))
+    if cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=400, detail="اسم المستخدم مسجل مسبقاً، اختر اسماً آخر")
+
+    pwd_hash = hash_password(password)
+    cursor.execute(
+        "INSERT INTO users (username, full_name, password_hash, major, email) VALUES (?, ?, ?, ?, ?)",
+        (username, full_name, pwd_hash, major, email)
+    )
+    user_id = cursor.lastrowid
+
+    # Create session token
+    token = secrets.token_hex(24)
+    cursor.execute("INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user_id))
+    
+    conn.commit()
+    conn.close()
+
+    return {
+        "success": True,
+        "message": "تم إنشاء الحساب بنجاح",
+        "token": token,
+        "user": {
+            "id": user_id,
+            "username": username,
+            "full_name": full_name,
+            "major": major,
+            "email": email
+        }
+    }
+
+
+@app.post("/api/auth/login")
+async def login(data: LoginRequest):
+    username = data.username.strip()
+    password = data.password.strip()
+
+    if not username or not password:
+        raise HTTPException(status_code=400, detail="يرجى إدخال اسم المستخدم وكلمة المرور")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    
+    pwd_hash = hash_password(password)
+    cursor.execute("""
+        SELECT id, username, full_name, major, email
+        FROM users
+        WHERE username = ? AND password_hash = ?
+    """, (username, pwd_hash))
+    user_row = cursor.fetchone()
+
+    if not user_row:
+        conn.close()
+        raise HTTPException(status_code=401, detail="اسم المستخدم أو كلمة المرور غير صحيحة")
+
+    user = dict(user_row)
+    token = secrets.token_hex(24)
+    cursor.execute("INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user["id"]))
+    
+    conn.commit()
+    conn.close()
+
+    return {
+        "success": True,
+        "message": "تم تسجيل الدخول بنجاح",
+        "token": token,
+        "user": user
+    }
+
+
+@app.get("/api/auth/me")
+async def get_me(authorization: Optional[str] = Header(None)):
+    user = get_current_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="غير مسجل الدخول")
+    return {"success": True, "user": user}
+
+
+@app.post("/api/auth/update-major")
+async def update_major(data: UpdateMajorRequest, authorization: Optional[str] = Header(None)):
+    user = get_current_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="يرجى تسجيل الدخول أولاً لتحديث التخصص")
+
+    new_major = data.major.strip()
+    if not new_major:
+        raise HTTPException(status_code=400, detail="التخصص لا يمكن أن يكون فارغاً")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE users SET major = ? WHERE id = ?", (new_major, user["id"]))
+    conn.commit()
+    conn.close()
+
+    return {"success": True, "major": new_major, "message": "تم تحديث التخصص الجامعي في قاعدة البيانات بنجاح"}
+
+
+@app.post("/api/auth/logout")
+async def logout(authorization: Optional[str] = Header(None)):
+    if authorization:
+        token = authorization.replace("Bearer ", "").strip()
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        conn.commit()
+        conn.close()
+    return {"success": True, "message": "تم تسجيل الخروج بنجاح"}
+
+
+# ===================================================================
+# ACADEMIC MODELS & ENDPOINTS
+# ===================================================================
 
 class ChatRequest(BaseModel):
     message: str
     history: Optional[List[Dict[str, str]]] = []
-    mode: Optional[str] = "academic_pro"  # academic_pro, research, summarizer, code
-    major: Optional[str] = "عام"
-    language: Optional[str] = "ar"  # ar or en
-    api_provider: Optional[str] = "built-in"  # built-in, gemini, openai
-    api_key: Optional[str] = None
+    major: Optional[str] = "علوم الحاسب وتقنية المعلومات"
+    language: Optional[str] = "ar"
 
 
 class GpaCourse(BaseModel):
     name: Optional[str] = "مادة"
     credits: float
-    grade: str  # A+, A, B+, etc.
+    grade: str
 
 
 class GpaRequest(BaseModel):
-    scale: float = 5.0  # 4.0 or 5.0
+    scale: float = 5.0
     previous_gpa: Optional[float] = 0.0
     previous_credits: Optional[float] = 0.0
     courses: List[GpaCourse]
 
 
-# Grade scales mapping
 GRADE_POINTS_5 = {
     "A+": 5.0, "A": 4.75, "B+": 4.5, "B": 4.0,
     "C+": 3.5, "C": 3.0, "D+": 2.5, "D": 2.0, "F": 1.0, "IP": None
@@ -100,7 +326,7 @@ async def serve_index():
 
 @app.get("/api/health")
 async def health_check():
-    return {"status": "ok", "app": "UNIMATE", "version": "1.0.0"}
+    return {"status": "ok", "app": "UNIMATE", "version": "2.0.0", "database": "sqlite3"}
 
 
 @app.post("/api/gpa/calculate")
@@ -128,13 +354,11 @@ async def calculate_gpa(data: GpaRequest):
 
     semester_gpa = round(current_points / current_credits, 2) if current_credits > 0 else 0.0
 
-    # Cumulative calculation
     total_prev_points = (data.previous_gpa or 0.0) * (data.previous_credits or 0.0)
     total_cum_credits = (data.previous_credits or 0.0) + current_credits
     total_cum_points = total_prev_points + current_points
     cumulative_gpa = round(total_cum_points / total_cum_credits, 2) if total_cum_credits > 0 else semester_gpa
 
-    # Standing & Honors
     if scale == 5.0:
         if cumulative_gpa >= 4.75:
             standing = "ممتاز مرتفع (مرتبة الشرف الأولى)"
@@ -183,314 +407,97 @@ async def calculate_gpa(data: GpaRequest):
     }
 
 
-def call_gemini_api(api_key: str, prompt: str, system_prompt: str) -> str:
-    """Calls Google Gemini API using urllib standard library."""
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
-    payload = {
-        "contents": [
-            {
-                "parts": [{"text": prompt}]
-            }
-        ],
-        "systemInstruction": {
-            "parts": [{"text": system_prompt}]
-        }
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(req, timeout=30) as response:
-        res_data = json.loads(response.read().decode("utf-8"))
-        text = res_data["candidates"][0]["content"]["parts"][0]["text"]
-        return text
-
-
-def call_openai_api(api_key: str, messages: list, system_prompt: str) -> str:
-    """Calls OpenAI API using urllib standard library."""
-    url = "https://api.openai.com/v1/chat/completions"
-    full_messages = [{"role": "system", "content": system_prompt}] + messages
-    payload = {
-        "model": "gpt-4o-mini",
-        "messages": full_messages,
-        "temperature": 0.7
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}"
-        }
-    )
-    with urllib.request.urlopen(req, timeout=30) as response:
-        res_data = json.loads(response.read().decode("utf-8"))
-        text = res_data["choices"][0]["message"]["content"]
-        return text
-
-
-def generate_smart_university_response(query: str, history: List[Dict[str, str]], mode: str, major: str, lang: str) -> str:
+def generate_major_academic_guide(query: str, major: str, lang: str) -> str:
     """
-    Built-in Intelligent Academic Engine that provides rich, structured,
-    ChatGPT-caliber responses tailored specifically for university students.
+    Returns curated academic assistance and study guidance tailored to the student's major.
     """
     q_lower = query.lower().strip()
     is_ar = lang == "ar" or any("\u0600" <= c <= "\u06FF" for c in query)
 
-    # Detect intent
-    # 1. Summarization
-    if any(k in q_lower for k in ["تلخيص", "لخص", "ملخص", "summarize", "summary", "brief"]):
+    if any(k in q_lower for k in ["تلخيص", "لخص", "ملخص", "summarize", "summary"]):
         if is_ar:
-            return f"""### 📚 ملخص المحتوى الأكاديمي
+            return f"""### 📚 ملخص المحتوى الأكاديمي لمقررات ({major})
 
-أهلاً بك يا بطل! قمت بتحليل النص والمعلومات الأكاديمية وإليك الخلاصة المركزة المنظمة لمساعدتك في المذاكرة:
+أهلاً بك يا زميل! إليك ملخص منظم لمساعدتك في الاستيعاب والمذاكرة:
 
 #### 🎯 الفكرة الجوهرية (Core Concept)
-الموضوع يدور حول **المفاهيم الأساسية** التي تُبنى عليها المحاضرة، وتتركز أهميته في فهم العلاقات بين العناصر التطبيقية والنظرية.
+المفهوم يتمحور حول فهم الأسس الأكاديمية والتطبيق العملي لموضوعك في تخصص **{major}**.
 
-#### 📌 أهم النقاط والمحاور الرئيسية:
-1. **التعريف والمفهوم الأساسي:** صياغة واضحة ومباشرة للمصطلح دون حشو لغوي.
-2. **الخصائص والوظائف:** ما يميز هذا الموضوع عن غيره وكيف يؤثر في السياق الأكاديمي.
-3. **التطبيقات العملية:** أمثلة واقعية تمكّنك من ربط النظري بالعملي أثناء الاختبار.
-4. **المقارنات الدقيقة:** الفروقات الجوهرية التي غالباً ما تأتي في أسئلة الاختيار من متعدد (MCQ) والصح والخطأ.
+#### 📌 أهم النقاط والمحاور:
+1. **التعريف والمفهوم الأساسي:** صياغة علمية مباشرة ومحددة.
+2. **الخصائص والوظائف الأساسية:** كيفية ترابط العناصر وتأثيرها الأكاديمي.
+3. **التطبيقات العملية والميدانية:** أمثلة حية تربط الجانب النظري بالعملي.
+4. **نقاط التركيز في الاختبارات:** الفروقات الجوهرية والأسئلة الشائعة.
 
-#### 💡 نصيحة للاختبار والتقييم:
-> ركز على فهم *العلاقات السببية* وتأكد من حفظ المصطلحات الإنجليزية الدقيقة المقابلة، فهي النقطة التي يفضل أساتذة الجامعات التركيز عليها.
-
----
-*هل ترغب في أن أستخرج لك 5 أسئلة اختيار من متعدد (MCQ) من هذا الملخص لاختبار مدى استيعابك؟*"""
+💡 **نصيحة للمذاكرة:** راجع المصطلحات الدقيقة باللغة الإنجليزية وتأكد من تطبيق القوانين/المفاهيم خطوة بخطوة."""
         else:
-            return f"""### 📚 Academic Summary & Key Takeaways
+            return f"""### 📚 Academic Summary ({major})
 
-Hello! Here is a structured, exam-ready synthesis of the academic content:
+Key academic takeaway structured for study review:
 
 #### 🎯 Core Concept
-The foundational subject focuses on clear principles, their systematic definitions, and their practical implications.
+Essential fundamentals tailored to your university curriculum in **{major}**.
 
-#### 📌 Key Points & Breakdown:
-1. **Fundamental Definition:** Precise conceptual framework without redundant jargon.
-2. **Key Characteristics & Mechanisms:** How the core components interact.
-3. **Practical & Real-world Applications:** Realistic case studies bridging theory with practice.
-4. **Critical Distinctions:** Nuances frequently targeted in university examinations.
+#### 📌 High-Yield Exam Breakdown:
+1. **Definition & Framework:** Core terminology without filler.
+2. **Key Mechanisms:** How concepts integrate theoretically.
+3. **Applications:** Real-world case studies for university coursework."""
 
-#### 💡 High-Yield Study Tip:
-> Emphasize causal relationships and memorize standard academic nomenclature.
+    if any(k in q_lower for k in ["apa", "توثيق", "مراجع", "citation", "مرجع"]):
+        return f"""### 🎓 دليل التوثيق الأكاديمي (APA 7th Edition) لطلبة ({major})
 
----
-*Would you like me to generate 5 practice multiple-choice questions (MCQs) from this content?*"""
-
-    # 2. APA / Citation
-    if any(k in q_lower for k in ["apa", "توثيق", "مراجع", "citation", "مرجع", "cite", "harvard", "mla"]):
-        if is_ar:
-            return f"""### 🎓 دليل التوثيق الأكاديمي (APA الإصدار السابع - 7th Edition)
-
-التوثيق الأكاديمي المتقن هو سر الحصول على الدرجة الكاملة في أبحاثك الجامعية. إليك القواعد الأساسية وأمثلة جاهزة للاستخدام:
+إليك الصيغ المعتمدة لتوثيق المصادر والبحوث الأكاديمية:
 
 #### 1️⃣ توثيق كتاب (Book):
-* **الصيغة:**  
-  `اسم العائلة، الحرف الأول من الاسم. (سنة النشر). عنوان الكتاب بخط مائل (الطبعة). دار النشر.`
-* **مثال بالعربية:**  
-  العتيبي، س. (2023). *مناهج البحث العلمي وتطبيقاته الجامعية* (ط. 2). دار المسيرة للنشر.
-* **مثال بالإنجليزية:**  
-  Russell, S., & Norvig, P. (2020). *Artificial Intelligence: A Modern Approach* (4th ed.). Pearson.
+* `اسم العائلة، الحرف الأول. (السنة). عنوان الكتاب بخط مائل (الطبعة). دار النشر.`
+* **مثال:** العتيبي، س. (2023). *مناهج البحث وتطبيقاته الأكاديمية*. دار المسيرة.
 
-#### 2️⃣ توثيق مقال من مجلة علمية (Journal Article with DOI):
-* **الصيغة:**  
-  `اسم العائلة، الحرف الأول. (السنة). عنوان المقال. اسم المجلة بخط مائل، رقم المجلد(رقم العدد)، أرقام الصفحات. رابط DOI`
-* **مثال:**  
-  Smith, J. A., & Davis, R. M. (2024). Neural network architectures in academic learning. *Journal of Educational Computing*, 42(3), 115–128. https://doi.org/10.1016/j.jec.2024.01.005
+#### 2️⃣ توثيق مقال علمي (Journal Article with DOI):
+* `Author, A. (Year). Article title. *Journal Title*, Volume(Issue), Pages. DOI`
 
-#### 3️⃣ التوثيق داخل النص (In-Text Citation):
-* **مؤلف واحد:** (العتيبي، 2023) أو Smith (2024)
-* **مؤلفان:** (Smith & Davis, 2024)
-* **ثلاثة مؤلفين فأكثر:** (العتيبي وآخرون، 2023) أو (Smith et al., 2024)
+#### 3️⃣ التوثيق داخل النص (In-Text):
+* (اسم العائلة، السنة) أو Author (Year)"""
 
-> **قاعدة ذهبية:** رتب قائمة المراجع في نهاية بحثك أبجدياً واستخدم المسافة المعلقة (Hanging Indent) بمقدار 0.5 بوصة (1.27 سم)."""
-        else:
-            return f"""### 🎓 APA 7th Edition Citation Guide
+    if any(k in q_lower for k in ["جدول", "خطة", "مذاكرة", "دراسة", "فاينل", "schedule"]):
+        return f"""### 📅 جدول المذاكرة المقترح لمقررات ({major})
 
-Accurate citation is essential for top-tier university research papers. Here is your quick reference guide:
+| الفترة | النشاط الأكاديمي | التقنية المقترحة |
+| :--- | :--- | :--- |
+| **الصباح (9ص - 12م)** | مراجعة الفصول والمفاهيم التأسيسية | تقنية بومودورو (25د تركيز + 5د راحة) |
+| **العصر (3م - 6م)** | حل تمارين وتطبيقات عملية وشيتات | استرجاع نشط (Active Recall) |
+| **المساء (8م - 10م)** | نماذج اختبارات سابقة وبطاقات استذكار | حل امتحانات بمهلة زمنية |
 
-#### 1️⃣ Book Citation
-* **Format:** `Author, A. A. (Year). *Title of work* (edition). Publisher.`
-* **Example:** Russell, S., & Norvig, P. (2020). *Artificial Intelligence: A Modern Approach* (4th ed.). Pearson.
+> يمكنك استخدام **مؤقت بومودورو** و**بطاقات الاستذكار** من القائمة الجانبية لتنظيم جلساتك!"""
 
-#### 2️⃣ Journal Article (with DOI)
-* **Format:** `Author, A. A., & Author, B. B. (Year). Title of article. *Title of Periodical*, volume(issue), pages. DOI`
-* **Example:** Grady, J. S., Her, M., Moreno, G., Perez, C., & Yelinek, J. (2024). Emotions in storybooks. *Psychology of Popular Media*, 8(3), 207–217. https://doi.org/10.1037/ppm0000185
-
-#### 3️⃣ In-Text Citations
-* **One Author:** (Smith, 2023) or Smith (2023)
-* **Two Authors:** (Smith & Taylor, 2023)
-* **Three or more:** (Smith et al., 2023)"""
-
-    # 3. Study Schedule / Exam Plan
-    if any(k in q_lower for k in ["جدول", "خطة", "مذاكرة", "دراسة", "فاينل", "schedule", "study plan", "exam", "finals"]):
-        if is_ar:
-            return f"""### 📅 خطة المذاكرة الجامعية الذكية للاختبارات (Study Sprint)
-
-تنظيم الوقت هو العامل الحاسم لتجاوز ضغط الفاينل بتفوق. إليك جدول مقترح بنظام **تقسيم الفترات والتباعد (Spaced Repetition)**:
-
-| اليوم | الفترة الصباحية (9ص - 12م) | فترة العصر (3م - 6م) | الفترة المسائية (8م - 10م) |
-| :--- | :--- | :--- | :--- |
-| **اليوم 1-2** | مراجعة الفصول التأسيسية (Ch 1-3) | تلخيص المفاهيم وحل تمارين شيتات | بطاقات استذكار سريعة ومراجعة الأخطاء |
-| **اليوم 3-4** | الفصول المتقدمة والأكثر درجات (Ch 4-6) | حل مسائل وتمارين المحاضرات | مناقشة نقاط الغموض واستخراج ملخص |
-| **اليوم 5-6** | الفصول الأخيرة والمشاريع (Ch 7-8) | حل نماذج اختبارات سابقة (Past Exams) | تدوين الملاحظات المتكررة |
-| **اليوم الأخير** | محاكاة اختبار كامل بوقت زمني | مراجعة سريعة لأهم القوانين والتعاريف | نوم مبكر وراحة ذهنية تامة |
-
-#### 🧠 استراتيجيات دراسية معتمدة علمياً:
-1. **تقنية بومودورو (Pomodoro):** ذاكر 25 دقيقة بتركيز تام بدون هاتف، ثم خذ 5 دقائق استراحة.
-2. **استرجاع نشط (Active Recall):** أغلق المذكرة واشرح المفهوم بصوت مسموع أو اكتبه من ذاكرتك.
-3. **قاعدة 80/20 (Pareto Principle):** 80% من أسئلة الاختبار تأتي من 20% من الموضوعات الأساسية التي كررها الدكتور في المحاضرة.
-
-> يمكنك استخدام **مؤقت بومودورو** المدمج في القائمة الجانبية في Unimate لبدء جلسة مذاكرة الآن! ⏱️"""
-        else:
-            return f"""### 📅 High-Yield University Study Plan & Exam Roadmap
-
-Success in finals depends on deliberate scheduling and spaced repetition. Here is your structured study plan:
-
-| Days | Morning Focus (9 AM - 12 PM) | Afternoon Deep Work (2 PM - 5 PM) | Evening Review (7 PM - 9 PM) |
-| :--- | :--- | :--- | :--- |
-| **Day 1 - 2** | Foundational Modules (Ch 1 - 3) | Practice Problems & Problem Sets | Flashcard Review & Retention |
-| **Day 3 - 4** | Advanced Topics / High Weight (Ch 4 - 6) | Active Recall & Lecture Notes | Weak Spots & Clarifications |
-| **Day 5 - 6** | Final Chapters & Synthesis | Mock Past Exams under timed conditions | Error Log & Formula Sheet |
-| **Day 7** | Comprehensive Overview | High-Yield Summary Review | Rest & Sleep Early |
-
-#### 🧠 Scientific Learning Principles:
-- **Active Recall:** Close your notes and write down key concepts from memory.
-- **Pomodoro Technique:** 25 minutes of deep focus, 5 minutes rest (Available in the Unimate sidebar).
-- **The Feynman Technique:** Explain complex theories in simple words."""
-
-    # 4. Programming / Computer Science
-    if any(k in q_lower for k in ["python", "كود", "برمجة", "خوارزمية", "algorithm", "data structure", "sql", "java", "c++", "binary search", "stack", "queue"]):
-        if is_ar:
-            return f"""### 💻 شرح برمجي وحل مفاهيمي أكاديمي
-
-أهلاً بك! في تخصصات علوم الحاسب وتقنية المعلومات، المفتاح هو فهم آلية العمل خلف الكواليس ثم كتابة الكود النظيف.
-
-#### 📌 المفهوم النظري وطريقة العمل:
-عند التعامل مع الهياكل البيانية والخوارزميات، نقيس الكفاءة باستخدام **تعقيد الوقت والذاكرة (Big-O Notation)** لتقييم الأداء عند نمو حجم البيانات ($N$).
-
-#### 🛠️ مثال برمجي نموذجي (Python):
-```python
-def binary_search(arr: list, target: int) -> int:
-    \"\"\"
-    خوارزمية البحث الثنائي - تعقيد الوقت: O(log n)
-    المتطلب: يجب أن تكون القائمة مرتبة مسبقاً
-    \"\"\"
-    low = 0
-    high = len(arr) - 1
-    
-    while low <= high:
-        mid = (low + high) // 2
-        guess = arr[mid]
-        
-        if guess == target:
-            return mid  # تم العثور على العنصر بنجاح
-        elif guess > target:
-            high = mid - 1  # البحث في النصف الأيسر
-        else:
-            low = mid + 1   # البحث في النصف الأيمن
-            
-    return -1  # العنصر غير موجود
-
-# تجربة الكود
-numbers = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91]
-target_val = 23
-result = binary_search(numbers, target_val)
-print(f"العنصر موجود في الفهرس: {{result}}")
-```
-
-#### 📊 تحليل التعقيد (Complexity Analysis):
-* **Time Complexity (تعقيد الوقت):** 
-  * أفضل حالة: $O(1)$
-  * أسوأ ومتوسط حالة: $O(\\log n)$
-* **Space Complexity (تعقيد الذاكرة):** $O(1)$ استخدام ذاكرة ثابت.
-
----
-*هل ترغب في ترجمة هذا الكود إلى C++ أو Java، أو إضافة أسئلة كويز برمجية عنه؟*"""
-        else:
-            return f"""### 💻 Academic Code & Algorithmic Explanation
-
-Hello! In computer science coursework, mastering algorithmic efficiency (Big-O notation) is key to acing technical exams and assignments.
+    if any(k in q_lower for k in ["كود", "برمجة", "python", "java", "c++", "خوارزمية", "sql"]):
+        return f"""### 💻 مرجع المفاهيم البرمجية والبيانات ({major})
 
 ```python
-def binary_search(arr: list, target: int) -> int:
-    \"\"\"
-    Binary Search Implementation
-    Time Complexity: O(log n) | Space Complexity: O(1)
-    Pre-condition: Array must be sorted.
-    \"\"\"
-    left, right = 0, len(arr) - 1
-    
-    while left <= right:
-        mid = (left + right) // 2
-        if arr[mid] == target:
-            return mid
-        elif arr[mid] < target:
-            left = mid + 1
-        else:
-            right = mid - 1
-            
-    return -1
+# مثال عملي منظم
+def analyze_data(items: list) -> dict:
+    \"\"\"دالة تحليل البيانات وتصنيفها\"\"\"
+    return {
+        "count": len(items),
+        "unique_elements": len(set(items)),
+        "status": "Success"
+    }
+
+print(analyze_data([10, 20, 20, 30, 40]))
 ```
+* **تعقيد الوقت (Time Complexity):** $O(N)$
+* **ملاحظة:** تأكد من تنظيم الأكواد والتعليقات التوضيحية لضمان الدرجة الكاملة في الواجبات الجامعية."""
 
-#### 📊 Complexity Analysis:
-- **Best Case:** $\\mathcal{{O}}(1)$
-- **Average / Worst Case:** $\\mathcal{{O}}(\\log n)$
-- **Auxiliary Space:** $\\mathcal{{O}}(1)$"""
+    # Default Guide
+    return f"""### 🎓 دليل واستفسارات تخصص ({major})
 
-    # 5. Default Academic Response
-    if is_ar:
-        return f"""### 🎓 إجابة Unimate الأكاديمية
-
-أهلاً بك يا زميل في **Unimate** (مساعدك الجامعي الذكي)! بخصوص استفسارك الأكاديمي:
+أهلاً بك يا زميل في **Unimate**! بخصوص استفسارك:
 
 **"{query}"**
 
-إليك توضيح شامل ومفصل مرتب لتسهيل الدراسة والحفظ:
-
-#### 1️⃣ النواة الأساسية للموضوع
-المفهوم يتمحور حول فهم المبادئ النظرية وتطبيقها بصورة منهجية وفق المعايير الأكاديمية المعتمدة في تخصصك الجامعي ({major}).
-
-#### 2️⃣ الشرح التحليلي خطوة بخطوة
-* **الأساس النظري:** يبدأ الموضوع من تعريف المعطيات والمدخلات الرئيسية وفهم العلاقات بينها.
-* **التحليل المنهجي:** يتم تفكيك المشكلة إلى أجزاء أصغر يمكن حلها واستيعابها بسهولة وتطبيق القوانين والقواعد المناسبة عليها.
-* **الربط العملي:** الربط بالأمثلة الواقعية والتجارب الأكاديمية الميدانية يعزز ترسيخ المعلومة في الذاكرة طويلة المدى.
-
-#### 3️⃣ نقاط هامة متكررة في الاختبارات:
-* احرص على حفظ التعريف بدقة وصياغته بأسلوبك العلمي الرصين.
-* انتبه للمصطلحات الإنجليزية الأساسية ذات الصلة.
-* تأكد من كتابة خطوات الحل كاملة في الاختبارات التحريرية، حيث تُوزع درجات التقييم على كل خطوة منفصلة.
-
----
-💡 **أدوات مقترحة لمساعدتك الآن:**
-* اضغط على **"كويز تجريبي"** في القائمة الجانبية لتوليد أسئلة فورية.
-* أو يمكنك أن تطلب مني: *"اصنع لي 3 بطاقات استذكار لهذا الموضوع"* أو *"لخص هذا المحتوى في جدول مقارنة"*."""
-    else:
-        return f"""### 🎓 Unimate Academic Response
-
-Welcome to **Unimate** (Your Smart University Assistant)! Regarding your inquiry:
-
-**"{query}"**
-
-Here is a structured academic breakdown to aid your university coursework:
-
-#### 1️⃣ Core Concept & Framework
-This topic addresses foundational principles within academic studies ({major}). Understanding the theoretical architecture is vital before progressing to practical analysis.
-
-#### 2️⃣ Step-by-Step Elaboration
-- **Theoretical Basis:** Defining parameters, context, and fundamental axioms.
-- **Analytical Workflow:** Deconstructing complex inquiries into solvable components.
-- **Application:** Contextualizing theory through real-world academic case studies.
-
-#### 3️⃣ High-Yield Exam Takeaways:
-- Memorize formal definitions and standard academic formulas.
-- Document every intermediate step in exam solutions to secure partial credits.
-
----
-💡 *Next Steps: Ask me to create a quick quiz, a comparison matrix, or summarize a research article.*"""
+#### 📌 التوضيح الأكاديمي:
+* يرتبط هذا الموضوع بالمفاهيم الأساسية المعتمدة في مقررات **{major}**.
+* احرص على التركيز على المصطلحات الدقيقة وحل النماذج والتمارين التطبيقية.
+* يمكنك استخدام **حاسبة المعدل (GPA)** أو **مؤقت بومودورو** أو **صانع الاختبارات التدريبية** من القائمة لمساعدتك في إنجاز متطلباتك الدراسية."""
 
 
 @app.post("/api/chat")
@@ -499,74 +506,21 @@ async def chat_endpoint(data: ChatRequest):
     if not query:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
 
-    system_prompt = f"""You are UNIMATE, a premier AI academic assistant designed exclusively for university students.
-Your personality is encouraging, highly academic, precise, structured, and pedagogical.
-Student's University Major: {data.major}
-Mode: {data.mode}
-Language: {data.language}
-
-Rules:
-1. Always structure your responses with clean Markdown: headers (##, ###), bullet points, bold key terms, tables, and math equations ($$ or $).
-2. For programming or math, provide accurate, clean code blocks and step-by-step proofs/derivations.
-3. Tailor explanations to university-level standards while maintaining clarity.
-4. Support academic citation standards (APA 7th, IEEE, Harvard).
-5. Offer practical study strategies, memory aids (mnemonics), and high-yield exam insights.
-"""
-
-    # Check if external API key is provided
-    if data.api_provider == "gemini" and data.api_key:
-        try:
-            full_prompt = f"User query: {query}"
-            response_text = call_gemini_api(data.api_key, full_prompt, system_prompt)
-            return {"reply": response_text, "provider": "gemini"}
-        except Exception as e:
-            # Fallback to smart built-in engine if API call fails
-            fallback = generate_smart_university_response(query, data.history, data.mode, data.major, data.language)
-            return {
-                "reply": f"*(ملاحظة: تعذر الاتصال بـ Gemini API: {str(e)}، تم التوليد بواسطة محرك Unimate الذكي المدمج)*\n\n" + fallback,
-                "provider": "built-in-fallback"
-            }
-
-    elif data.api_provider == "openai" and data.api_key:
-        try:
-            messages = [{"role": h.get("role", "user"), "content": h.get("content", "")} for h in (data.history or [])]
-            messages.append({"role": "user", "content": query})
-            response_text = call_openai_api(data.api_key, messages, system_prompt)
-            return {"reply": response_text, "provider": "openai"}
-        except Exception as e:
-            fallback = generate_smart_university_response(query, data.history, data.mode, data.major, data.language)
-            return {
-                "reply": f"*(ملاحظة: تعذر الاتصال بـ OpenAI API: {str(e)}، تم التوليد بواسطة محرك Unimate الذكي المدمج)*\n\n" + fallback,
-                "provider": "built-in-fallback"
-            }
-
-    # Default to built-in smart engine
-    reply = generate_smart_university_response(query, data.history, data.mode, data.major, data.language)
-    return {"reply": reply, "provider": "unimate-engine"}
+    reply = generate_major_academic_guide(query, data.major or "عام", data.language or "ar")
+    return {"reply": reply, "major": data.major}
 
 
 @app.post("/api/upload")
 async def upload_document(file: UploadFile = File(...)):
-    """Receives lecture notes / documents and extracts clean text."""
     try:
         content = await file.read()
         filename = file.filename.lower()
         text_content = ""
 
-        if filename.endswith(".txt") or filename.endswith(".md") or filename.endswith(".csv") or filename.endswith(".py"):
+        if filename.endswith((".txt", ".md", ".csv", ".py")):
             text_content = content.decode("utf-8", errors="ignore")
-        elif filename.endswith(".pdf"):
-            # Simple text extraction or preview
-            try:
-                # Try simple raw text search if ASCII/PDF streams contain it
-                import io
-                raw_str = content.decode("latin-1", errors="ignore")
-                # Look for stream chunks or plain text
-                text_content = f"تم استلام ملف PDF الأكاديمي ({file.filename}) بحجم {round(len(content)/1024, 1)} كيلوبايت بنجاح. المحتوى جاهز للتحليل والتلخيص وطرح الأسئلة."
-            except Exception:
-                text_content = f"تم استلام ملف {file.filename} بنجاح."
         else:
-            text_content = f"تم رفع الملف: {file.filename} ({round(len(content)/1024, 1)} KB)"
+            text_content = f"تم استلام الملف ({file.filename}) بحجم {round(len(content)/1024, 1)} كيلوبايت بنجاح."
 
         return {
             "success": True,
@@ -580,31 +534,30 @@ async def upload_document(file: UploadFile = File(...)):
 
 @app.post("/api/flashcards/generate")
 async def generate_flashcards(data: Dict[str, Any]):
-    topic = data.get("topic", "مفاهيم عامة")
-    # Generates academic flashcards
+    topic = data.get("topic", "مفاهيم التخصص الجامعي")
     cards = [
         {
             "id": 1,
-            "question": f"ما هو التعريف الأكاديمي الدقيق لـ ({topic})؟",
-            "answer": f"هو إطار منهجي متكامل يهدف إلى تنظيم وتطبيق المبادئ الأساسية في دراسة {topic} بأسلوب علمي قابل للقياس والتحليل.",
+            "question": f"ما هو التعريف الأكاديمي الأساسي لـ ({topic})؟",
+            "answer": f"هو إطار منهجي متكامل يهدف إلى دراسة وتطبيق مبادئ {topic} وفق المعايير الأكاديمية المعتمدة.",
             "category": "مفاهيم أساسية"
         },
         {
             "id": 2,
-            "question": f"ما هي الفروقات الجوهرية والخصائص المميزة لـ ({topic}) مقارنة بالبدائل الأخرى؟",
-            "answer": "تتميز بالكفاءة العالية، وضوح البنية الهيكلية، وسهولة التوسع والتطبيق في السيناريوهات الأكاديمية والعملية.",
+            "question": f"ما هي الفروقات الجوهرية والخصائص المميزة لـ ({topic})؟",
+            "answer": "تتميز بالكفاءة العالية، وضوح البنية الهيكلية، وسهولة التطبيق العملي في المقررات والمشاريع.",
             "category": "مقارنات وتحليل"
         },
         {
             "id": 3,
-            "question": f"كيف يتم تطبيق مبادئ ({topic}) في التقييمات والاختبارات الجامعية؟",
-            "answer": "من خلال حل المسائل التطبيقية خطوة بخطوة، مع مراعاة الصياغة الأكاديمية والتوثيق والتحقق من صحة النتائج النهائية.",
+            "question": f"كيف يتم تطبيق مبادئ ({topic}) في الاختبارات والواجبات؟",
+            "answer": "من خلال الحل المنهجي خطوة بخطوة مع توضيح التعاريف والمصطلحات والتحقق من صحة المخرجات.",
             "category": "تطبيقات واختبارات"
         },
         {
             "id": 4,
-            "question": f"ما هو السؤال الأكثر تكراراً في الفاينل حول ({topic})؟",
-            "answer": "المقارنة بين المزايا والعيوب (Pros & Cons) وتوضيح الحالات التي يُفضل فيها استخدام هذا الأسلوب دون غيره.",
+            "question": f"ما هو السؤال الأكثر شيوعاً حول ({topic})؟",
+            "answer": "المقارنة بين المزايا والعيوب وتوضيح متى يُفضل تطبيق كل منهج أو خوارزمية.",
             "category": "أسئلة شائعة"
         }
     ]
@@ -613,39 +566,39 @@ async def generate_flashcards(data: Dict[str, Any]):
 
 @app.post("/api/quiz/generate")
 async def generate_quiz(data: Dict[str, Any]):
-    topic = data.get("topic", "الذكاء الاصطناعي وهياكل البيانات")
+    topic = data.get("topic", "المفاهيم الأكاديمية والتخصص")
     questions = [
         {
             "id": 1,
-            "question": f"في سياق دراسة {topic}، ما هو المبدأ الأساسي الذي يضمن أعلى كفاءة في الأداء؟",
+            "question": f"في سياق دراسة {topic}، ما هو المبدأ الأساسي لتحقيق أعلى كفاءة وجودة؟",
             "options": [
-                "تقليل التعقيد الحسابي وتحسين استهلاك الذاكرة (Time & Space Complexity)",
-                "زيادة عدد المتغيرات دون تنظيم مسبق",
-                "الاعتماد الكامل على الحلول التجريبية دون توثيق علمي",
-                "تجاهل معايير القياس المعيارية"
+                "الفهم المنهجي وتطبيق معايير التحليل والدقة",
+                "الحفظ العشوائي بدون تطبيق عملي",
+                "تجاهل خطوات الحل الرياضية والبرمجية",
+                "الاعتماد على إجابات غير موثقة علمياً"
             ],
             "correct": 0,
-            "explanation": "التقييم الأكاديمي السليم يرتكز دائماً على تحسين تعقيد الوقت والذاكرة لتحقيق أقصى كفاءة ممكنة."
+            "explanation": "الفهم المنهجي والتحليل الدقيق هما أساس التفوق في المقررات الجامعية."
         },
         {
             "id": 2,
-            "question": "ما هي الميزة الأساسية لاستخدام نظام التوثيق الأكاديمي APA في كتابة البحوث الجامعية؟",
+            "question": "ما هي الفائدة الأساسية للتوثيق العلمي بنظام APA في الأبحاث والواجبات؟",
             "options": [
-                "تحديد ميزانية البحث المالية",
-                "حفظ الأمانة العلمية وتسهيل وصول القارئ للمصادر الأصلية بدقة",
-                "تقصير حجم البحث إلى صفحة واحدة فقط",
-                "إلغاء الحاجة لكتابة مراجع في نهاية البحث"
+                "حفظ الأمانة العلمية وتسهيل وصول القارئ للمصادر",
+                "زيادة عدد صفحات البحث دون محتوى",
+                "إلغاء قائمة المراجع في نهاية البحث",
+                "تغيير محتوى النتائج دون تدقيق"
             ],
-            "correct": 1,
-            "explanation": "التوثيق العلمي (مثل APA) يضمن الأمانة العلمية ويوفر معياراً دولياً موحداً للرجوع للمصادر."
+            "correct": 0,
+            "explanation": "التوثيق العلمي المعتمد يضمن الأمانة العلمية ويوفر مرجعية دقيقة للمعلومات."
         },
         {
             "id": 3,
-            "question": "أي من الاستراتيجيات التالية يعتبر الأفضل علمياً لتثبيت المعلومات قبل الاختبارات النهائية؟",
+            "question": "أي من الاستراتيجيات التالية هو الأفضل لتثبيت المعلومات قبل الاختبارات النهائية؟",
             "options": [
                 "القراءة السريعة ليلة الاختبار فقط",
                 "الاسترجاع النشط والتكرار المتباعد (Active Recall & Spaced Repetition)",
-                "إعادة نسخ المحاضرة كاملة يدوياً عدة مرات دون فهم",
+                "إعادة كتابة المحاضرة حرفياً دون فهم",
                 "تجنب حل أي نماذج سابقة"
             ],
             "correct": 1,
@@ -660,7 +613,9 @@ if __name__ == "__main__":
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", 8000))
     print("=" * 60)
-    print("🎓 UNIMATE - Your Smart University Assistant is starting...")
+    print("🎓 UNIMATE - Smart University Portal with SQL Database")
+    print(f"🗄️ Database: {DB_PATH}")
     print(f"🌐 Running on: http://{host}:{port}")
     print("=" * 60)
     uvicorn.run("server:app", host=host, port=port, reload=False)
+
