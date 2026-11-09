@@ -1629,6 +1629,222 @@ body.dark-mode .scale-btn.active {
   margin-top: 4px;
 }
 
+/* ==================== UNIVERSITY MAJOR & SQL AUTH STYLES ==================== */
+.major-nav-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: all var(--transition-fast);
+}
+
+.major-nav-badge:hover {
+  border-color: var(--brand-teal);
+  background: var(--bg-tertiary);
+  transform: translateY(-1px);
+}
+
+.major-badge-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--brand-teal-light);
+  color: var(--brand-teal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+}
+
+body.dark-mode .major-badge-icon {
+  background: rgba(0, 142, 155, 0.2);
+}
+
+.major-badge-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.major-badge-label {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  line-height: 1.1;
+}
+
+.major-badge-value {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--brand-teal);
+  line-height: 1.2;
+}
+
+.major-edit-icon {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-inline-start: 4px;
+}
+
+.auth-nav-btn {
+  background: linear-gradient(135deg, rgba(0, 142, 155, 0.1), rgba(79, 103, 229, 0.1));
+  border-color: var(--brand-teal);
+  color: var(--brand-teal);
+  font-weight: 700;
+}
+
+.auth-nav-btn:hover {
+  background: var(--brand-teal);
+  color: #ffffff;
+}
+
+.student-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 20px;
+}
+
+.profile-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-teal), var(--brand-navy));
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.profile-details h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.profile-username {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: block;
+}
+
+.sql-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: #10b981;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 10px;
+}
+
+.auth-tab-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all var(--transition-fast);
+}
+
+.auth-tab-btn.active {
+  background: var(--brand-teal);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 142, 155, 0.25);
+}
+
+.auth-alert {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.auth-alert.error {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #f87171;
+}
+
+.auth-alert.success {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #34d399;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.auth-hint {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.auth-hint code {
+  background: var(--bg-tertiary);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--brand-teal);
+  font-weight: 700;
+}
+
+.logout-mini-btn {
+  background: transparent;
+  border: none;
+  color: #ef4444;
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  transition: all var(--transition-fast);
+  margin-inline-start: auto;
+}
+
+.logout-mini-btn:hover {
+  background: #fee2e2;
+  transform: scale(1.1);
+}
+
 /* ==================== ANIMATIONS ==================== */
 @keyframes fadeIn {
   from { opacity: 0; }
