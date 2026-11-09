@@ -855,7 +855,7 @@ function switchAuthTab(tab) {
     if (regBtn) regBtn.classList.add('active');
     if (loginForm) loginForm.style.display = 'none';
     if (regForm) regForm.style.display = 'block';
-    if (modalTitle) modalTitle.textContent = 'إنشاء حساب طالب في قاعدة بيانات SQL';
+    if (modalTitle) modalTitle.textContent = 'إنشاء حساب طالب جديد';
   }
 }
 
@@ -884,7 +884,7 @@ async function submitLogin(event) {
   }
 
   btn.disabled = true;
-  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق من SQL...`;
+  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق...`;
 
   try {
     const res = await fetch('/api/auth/login', {
@@ -912,6 +912,14 @@ async function submitLogin(event) {
   }
 }
 
+function quickLoginDemo() {
+  const u = document.getElementById('login-username');
+  const p = document.getElementById('login-password');
+  if (u) u.value = 'student';
+  if (p) p.value = '123456';
+  submitLogin(new Event('submit'));
+}
+
 async function submitRegister(event) {
   event.preventDefault();
   const username = document.getElementById('reg-username').value.trim();
@@ -926,7 +934,7 @@ async function submitRegister(event) {
   }
 
   btn.disabled = true;
-  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري إنشاء السجل في SQL...`;
+  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري إنشاء الحساب...`;
 
   try {
     const res = await fetch('/api/auth/register', {
@@ -949,13 +957,13 @@ async function submitRegister(event) {
     localStorage.setItem('unimate_token', data.token);
     updateAuthUI(data.user);
     closeModal('auth-modal');
-    alert(`تهانينا يا ${data.user.full_name}! تم تسجيل حسابك وحفظ تخصصك في قاعدة بيانات SQL بنجاح.`);
+    alert(`تهانينا يا ${data.user.full_name}! تم إنشاء حسابك وحفظ تخصصك بنجاح.`);
 
   } catch (err) {
     setAuthAlert(err.message, 'error');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = `<i class="fa-solid fa-user-check"></i> تسجيل الحساب في قاعدة البيانات`;
+    btn.innerHTML = `<i class="fa-solid fa-user-check"></i> إنشاء الحساب والبدء الآن`;
   }
 }
 
@@ -990,7 +998,7 @@ function updateAuthUI(user) {
   state.currentUser = user;
 
   const displayNameEl = document.getElementById('user-display-name');
-  const sqlStatusEl = document.getElementById('user-sql-status');
+  const userMajorEl = document.getElementById('user-display-major');
   const logoutMiniBtn = document.getElementById('logout-mini-btn');
   const navAuthLabel = document.getElementById('nav-auth-label');
   const navAuthIcon = document.getElementById('nav-auth-icon');
@@ -1001,7 +1009,7 @@ function updateAuthUI(user) {
     // Logged in
     setMajor(user.major || state.major);
     if (displayNameEl) displayNameEl.textContent = user.full_name;
-    if (sqlStatusEl) sqlStatusEl.innerHTML = `<i class="fa-solid fa-circle" style="color: #10b981; font-size: 0.45rem;"></i> ${user.username} (SQL)`;
+    if (userMajorEl) userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(user.major || state.major)}`;
     if (logoutMiniBtn) logoutMiniBtn.style.display = 'block';
 
     if (navAuthLabel) navAuthLabel.textContent = user.full_name.split(' ')[0];
@@ -1011,15 +1019,15 @@ function updateAuthUI(user) {
     if (settingsUsername) settingsUsername.textContent = `@${user.username}`;
   } else {
     // Guest
-    if (displayNameEl) displayNameEl.textContent = 'تسجيل الدخول';
-    if (sqlStatusEl) sqlStatusEl.innerHTML = `<i class="fa-solid fa-database"></i> غير متصل بحساب`;
+    if (displayNameEl) displayNameEl.textContent = 'طالب جامعي';
+    if (userMajorEl) userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(state.major)}`;
     if (logoutMiniBtn) logoutMiniBtn.style.display = 'none';
 
     if (navAuthLabel) navAuthLabel.textContent = 'تسجيل الدخول';
     if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-lock';
 
-    if (settingsName) settingsName.textContent = 'طالب زائر (غير مسجل)';
-    if (settingsUsername) settingsUsername.textContent = '@guest';
+    if (settingsName) settingsName.textContent = 'طالب جامعي';
+    if (settingsUsername) settingsUsername.textContent = '@student';
   }
 }
 
@@ -1029,7 +1037,7 @@ async function saveSettings() {
 
   setMajor(major);
 
-  // If user is authenticated in SQL, update their record in the database
+  // If user is authenticated, update their record in the database
   if (state.token) {
     try {
       const res = await fetch('/api/auth/update-major', {
@@ -1042,18 +1050,22 @@ async function saveSettings() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.detail || 'تعذر تحديث التخصص في SQL');
+        throw new Error(data.detail || 'تعذر تحديث التخصص');
       }
       if (state.currentUser) {
         state.currentUser.major = major;
       }
     } catch (err) {
-      console.warn('SQL major update failed:', err);
+      console.warn('Major update failed:', err);
     }
   }
 
+  // Update sidebar major display
+  const userMajorEl = document.getElementById('user-display-major');
+  if (userMajorEl) userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(major)}`;
+
   closeModal('settings-modal');
-  alert(state.language === 'ar' ? 'تم حفظ وتحديث التخصص الجامعي في قاعدة بيانات SQL بنجاح!' : 'University major saved and updated in SQL database successfully!');
+  alert(state.language === 'ar' ? 'تم حفظ وتحديث التخصص الجامعي بنجاح!' : 'University major saved and updated successfully!');
 }
 
 /* ===================================================================
