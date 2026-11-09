@@ -60,49 +60,65 @@ def hash_password(password: str) -> str:
 
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0, check_same_thread=False)
+    conn.execute("PRAGMA journal_mode=WAL;")
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def init_db():
-    """Initializes SQL database tables for users, sessions, and academic records."""
+    """Initializes database tables for users, sessions, and academic records."""
     conn = get_db()
-    cursor = conn.cursor()
-    
-    # 1. Users Table
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            full_name TEXT NOT NULL,
-            password_hash TEXT NOT NULL,
-            major TEXT NOT NULL DEFAULT 'علوم الحاسب وتقنية المعلومات',
-            email TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    
-    # 2. Sessions Table for Authentication Tokens
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS sessions (
-            token TEXT PRIMARY KEY,
-            user_id INTEGER NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
-        )
-    """)
+    try:
+        cursor = conn.cursor()
+        
+        # 1. Users Table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                full_name TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                major TEXT NOT NULL DEFAULT 'علوم الحاسب وتقنية المعلومات',
+                email TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        
+        # 2. Sessions Table for Authentication Tokens
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
 
-    # Seed initial student account if no users exist
-    cursor.execute("SELECT id FROM users WHERE username = ?", ("student",))
-    if not cursor.fetchone():
-        cursor.execute(
-            "INSERT INTO users (username, full_name, password_hash, major, email) VALUES (?, ?, ?, ?, ?)",
-            ("student", "طالب جامعي", hash_password("123456"), "علوم الحاسب وتقنية المعلومات", "student@university.edu.sa")
-        )
-    
-    conn.commit()
-    conn.close()
+        # Seed or repair default student account
+        cursor.execute("SELECT id FROM users WHERE LOWER(username) = 'student'")
+        if not cursor.fetchone():
+            cursor.execute(
+                "INSERT INTO users (username, full_name, password_hash, major, email) VALUES (?, ?, ?, ?, ?)",
+                ("student", "طالب جامعي", hash_password("123456"), "علوم الحاسب وتقنية المعلومات", "student@university.edu.sa")
+            )
+        else:
+            cursor.execute(
+                "UPDATE users SET full_name = ?, major = ? WHERE LOWER(username) = 'student'",
+                ("طالب جامعي", "علوم الحاسب وتقنية المعلومات")
+            )
+        
+        # Also seed Arabic username 'طالب'
+        cursor.execute("SELECT id FROM users WHERE username = 'طالب'")
+        if not cursor.fetchone():
+            cursor.execute(
+                "INSERT INTO users (username, full_name, password_hash, major, email) VALUES (?, ?, ?, ?, ?)",
+                ("طالب", "طالب جامعي", hash_password("123456"), "علوم الحاسب وتقنية المعلومات", "student@university.edu.sa")
+            )
+
+        conn.commit()
+    finally:
+        conn.close()
 
 
 init_db()
@@ -117,18 +133,20 @@ def get_current_user(authorization: Optional[str] = Header(None)) -> Optional[Di
         return None
     
     conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT u.id, u.username, u.full_name, u.major, u.email, u.created_at
-        FROM users u
-        JOIN sessions s ON u.id = s.user_id
-        WHERE s.token = ?
-    """, (token,))
-    row = cursor.fetchone()
-    conn.close()
-    if row:
-        return dict(row)
-    return None
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT u.id, u.username, u.full_name, u.major, u.email, u.created_at
+            FROM users u
+            JOIN sessions s ON u.id = s.user_id
+            WHERE s.token = ?
+        """, (token,))
+        row = cursor.fetchone()
+        if row:
+            return dict(row)
+        return None
+    finally:
+        conn.close()
 
 
 # ===================================================================
@@ -167,39 +185,38 @@ async def register(data: RegisterRequest):
         raise HTTPException(status_code=400, detail="كلمة المرور يجب أن تكون 4 أحرف أو أرقام على الأقل")
 
     conn = get_db()
-    cursor = conn.cursor()
-    
-    cursor.execute("SELECT id FROM users WHERE username = ?", (username,))
-    if cursor.fetchone():
-        conn.close()
-        raise HTTPException(status_code=400, detail="اسم المستخدم مسجل مسبقاً، اختر اسماً آخر")
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?))", (username,))
+        if cursor.fetchone():
+            raise HTTPException(status_code=400, detail="اسم المستخدم مسجل مسبقاً، اختر اسماً آخر")
 
-    pwd_hash = hash_password(password)
-    cursor.execute(
-        "INSERT INTO users (username, full_name, password_hash, major, email) VALUES (?, ?, ?, ?, ?)",
-        (username, full_name, pwd_hash, major, email)
-    )
-    user_id = cursor.lastrowid
+        pwd_hash = hash_password(password)
+        cursor.execute(
+            "INSERT INTO users (username, full_name, password_hash, major, email) VALUES (?, ?, ?, ?, ?)",
+            (username, full_name, pwd_hash, major, email)
+        )
+        user_id = cursor.lastrowid
 
-    # Create session token
-    token = secrets.token_hex(24)
-    cursor.execute("INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user_id))
-    
-    conn.commit()
-    conn.close()
+        # Create session token
+        token = secrets.token_hex(24)
+        cursor.execute("INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user_id))
+        conn.commit()
 
-    return {
-        "success": True,
-        "message": "تم إنشاء الحساب بنجاح",
-        "token": token,
-        "user": {
-            "id": user_id,
-            "username": username,
-            "full_name": full_name,
-            "major": major,
-            "email": email
+        return {
+            "success": True,
+            "message": "تم إنشاء الحساب بنجاح",
+            "token": token,
+            "user": {
+                "id": user_id,
+                "username": username,
+                "full_name": full_name,
+                "major": major,
+                "email": email
+            }
         }
-    }
+    finally:
+        conn.close()
 
 
 @app.post("/api/auth/login")
@@ -211,33 +228,51 @@ async def login(data: LoginRequest):
         raise HTTPException(status_code=400, detail="يرجى إدخال اسم المستخدم وكلمة المرور")
 
     conn = get_db()
-    cursor = conn.cursor()
-    
-    pwd_hash = hash_password(password)
-    cursor.execute("""
-        SELECT id, username, full_name, major, email
-        FROM users
-        WHERE username = ? AND password_hash = ?
-    """, (username, pwd_hash))
-    user_row = cursor.fetchone()
+    try:
+        cursor = conn.cursor()
+        pwd_hash = hash_password(password)
+        # Flexible match: username, full name, or email (case-insensitive)
+        cursor.execute("""
+            SELECT id, username, full_name, major, email
+            FROM users
+            WHERE (LOWER(TRIM(username)) = LOWER(TRIM(?))
+                OR LOWER(TRIM(full_name)) = LOWER(TRIM(?))
+                OR LOWER(TRIM(email)) = LOWER(TRIM(?)))
+              AND password_hash = ?
+        """, (username, username, username, pwd_hash))
+        user_row = cursor.fetchone()
 
-    if not user_row:
+        if not user_row:
+            # Check if user exists with another password or not at all
+            cursor.execute("""
+                SELECT id FROM users
+                WHERE LOWER(TRIM(username)) = LOWER(TRIM(?))
+                   OR LOWER(TRIM(full_name)) = LOWER(TRIM(?))
+                   OR LOWER(TRIM(email)) = LOWER(TRIM(?))
+            """, (username, username, username))
+            exists = cursor.fetchone()
+
+            if not exists:
+                raise HTTPException(
+                    status_code=401, 
+                    detail="اسم المستخدم غير مسجل، يمكنك الضغط على 'إنشاء حساب جديد' للتسجيل فوراً."
+                )
+            else:
+                raise HTTPException(status_code=401, detail="كلمة المرور غير صحيحة، يرجى التأكد منها.")
+
+        user = dict(user_row)
+        token = secrets.token_hex(24)
+        cursor.execute("INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user["id"]))
+        conn.commit()
+
+        return {
+            "success": True,
+            "message": "تم تسجيل الدخول بنجاح",
+            "token": token,
+            "user": user
+        }
+    finally:
         conn.close()
-        raise HTTPException(status_code=401, detail="اسم المستخدم أو كلمة المرور غير صحيحة")
-
-    user = dict(user_row)
-    token = secrets.token_hex(24)
-    cursor.execute("INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user["id"]))
-    
-    conn.commit()
-    conn.close()
-
-    return {
-        "success": True,
-        "message": "تم تسجيل الدخول بنجاح",
-        "token": token,
-        "user": user
-    }
 
 
 @app.get("/api/auth/me")
@@ -259,12 +294,13 @@ async def update_major(data: UpdateMajorRequest, authorization: Optional[str] = 
         raise HTTPException(status_code=400, detail="التخصص لا يمكن أن يكون فارغاً")
 
     conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("UPDATE users SET major = ? WHERE id = ?", (new_major, user["id"]))
-    conn.commit()
-    conn.close()
-
-    return {"success": True, "major": new_major, "message": "تم تحديث التخصص الجامعي في قاعدة البيانات بنجاح"}
+    try:
+        cursor = conn.cursor()
+        cursor.execute("UPDATE users SET major = ? WHERE id = ?", (new_major, user["id"]))
+        conn.commit()
+        return {"success": True, "major": new_major, "message": "تم تحديث التخصص الجامعي بنجاح"}
+    finally:
+        conn.close()
 
 
 @app.post("/api/auth/logout")
@@ -272,10 +308,12 @@ async def logout(authorization: Optional[str] = Header(None)):
     if authorization:
         token = authorization.replace("Bearer ", "").strip()
         conn = get_db()
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM sessions WHERE token = ?", (token,))
-        conn.commit()
-        conn.close()
+        try:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM sessions WHERE token = ?", (token,))
+            conn.commit()
+        finally:
+            conn.close()
     return {"success": True, "message": "تم تسجيل الخروج بنجاح"}
 
 
