@@ -303,12 +303,13 @@ function clearCurrentChat() {
     state.chats[state.currentChatId].messages = [];
     saveChatsToStorage();
     loadChat(state.currentChatId);
+    showToast(state.language === 'ar' ? 'تم مسح المحادثة بنجاح.' : 'Chat cleared successfully.', 'info');
   }
 }
 
 function exportChatMarkdown() {
   if (!state.currentChatId || !state.chats[state.currentChatId]) {
-    alert(state.language === 'ar' ? 'لا توجد محادثة نشطة لتصديرها.' : 'No active chat to export.');
+    showToast(state.language === 'ar' ? 'لا توجد محادثة نشطة لتصديرها.' : 'No active chat to export.', 'info');
     return;
   }
   const chat = state.chats[state.currentChatId];
@@ -370,9 +371,13 @@ async function handleSendMessage() {
   toggleSendButtonState(true);
 
   try {
+    const cleanHistory = (state.chats[state.currentChatId].messages || [])
+      .slice(-8)
+      .map(m => ({ role: m.role, content: m.content }));
+
     const payload = {
       message: messageText,
-      history: state.chats[state.currentChatId].messages.slice(-8),
+      history: cleanHistory,
       major: state.major,
       language: state.language
     };
@@ -436,6 +441,9 @@ function insertPromptPrefix(prefix) {
 function appendMessageToDOM(role, content, animate = true) {
   const stream = document.getElementById('messages-stream');
   if (!stream) return;
+
+  const welcome = document.getElementById('welcome-screen');
+  if (welcome) welcome.style.display = 'none';
 
   const row = document.createElement('div');
   row.className = `message-row ${role === 'user' ? 'user-row' : 'assistant-row'}`;
@@ -902,7 +910,7 @@ async function submitLogin(event) {
     localStorage.setItem('unimate_token', data.token);
     updateAuthUI(data.user);
     closeModal('auth-modal');
-    alert(`مرحباً بك يا ${data.user.full_name}! تم تسجيل الدخول بنجاح.`);
+    showToast(`مرحباً بك يا ${data.user.full_name}! تم تسجيل الدخول بنجاح.`, 'success');
 
   } catch (err) {
     setAuthAlert(err.message, 'error');
@@ -957,7 +965,7 @@ async function submitRegister(event) {
     localStorage.setItem('unimate_token', data.token);
     updateAuthUI(data.user);
     closeModal('auth-modal');
-    alert(`تهانينا يا ${data.user.full_name}! تم إنشاء حسابك وحفظ تخصصك بنجاح.`);
+    showToast(`تهانينا يا ${data.user.full_name}! تم إنشاء حسابك وحفظ تخصصك بنجاح.`, 'success');
 
   } catch (err) {
     setAuthAlert(err.message, 'error');
@@ -969,7 +977,7 @@ async function submitRegister(event) {
 
 async function handleLogout(event) {
   if (event) event.stopPropagation();
-  if (!confirm('هل تريد بالتأكيد تسجيل الخروج؟')) return;
+  if (!confirm('هل تريد بالتأكيد تسجيل الخروج ومسح جلسة المحادثة؟')) return;
 
   if (state.token) {
     try {
@@ -980,10 +988,25 @@ async function handleLogout(event) {
     } catch (e) {}
   }
 
+  // Clear authentication token
   localStorage.removeItem('unimate_token');
   state.token = null;
+  state.currentUser = null;
+
+  // Clear chat session and stored conversations
+  localStorage.removeItem('unimate_chats');
+  state.chats = {};
+  state.currentChatId = null;
+
+  // Wipe chat stream from DOM and show clean welcome screen
+  resetToHome();
+  renderChatHistoryList();
+
+  // Reset student profile in sidebar & header
   updateAuthUI(null);
-  alert('تم تسجيل الخروج بنجاح.');
+
+  // Modern Toast notification
+  showToast('تم تسجيل الخروج بنجاح وتم مسح المحادثة السابقة.', 'info');
 }
 
 function handleUserProfileClick() {
@@ -1065,7 +1088,7 @@ async function saveSettings() {
   if (userMajorEl) userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(major)}`;
 
   closeModal('settings-modal');
-  alert(state.language === 'ar' ? 'تم حفظ وتحديث التخصص الجامعي بنجاح!' : 'University major saved and updated successfully!');
+  showToast(state.language === 'ar' ? 'تم حفظ وتحديث التخصص الجامعي بنجاح!' : 'University major saved and updated successfully!', 'success');
 }
 
 /* ===================================================================
@@ -1174,7 +1197,7 @@ async function calculateGPA() {
   });
 
   if (courses.length === 0) {
-    alert('يرجى إضافة مقرر واحد على الأقل بساعات صحيحة.');
+    showToast('يرجى إضافة مقرر واحد على الأقل بساعات صحيحة.', 'error');
     return;
   }
 
@@ -1201,7 +1224,7 @@ async function calculateGPA() {
 
     banner.style.display = 'grid';
   } catch (err) {
-    alert(`خطأ أثناء الحساب: ${err.message}`);
+    showToast(`خطأ أثناء الحساب: ${err.message}`, 'error');
   }
 }
 
@@ -1426,6 +1449,36 @@ function selectQuizOption(qIdx, optIdx, btn) {
 /* ===================================================================
    UTILITIES
    =================================================================== */
+function showToast(message, type = 'info', duration = 3500) {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast-item ${type}`;
+
+  const iconMap = {
+    success: '<i class="fa-solid fa-circle-check toast-icon"></i>',
+    error: '<i class="fa-solid fa-circle-exclamation toast-icon"></i>',
+    info: '<i class="fa-solid fa-circle-info toast-icon"></i>'
+  };
+
+  toast.innerHTML = `${iconMap[type] || iconMap.info}<span>${escapeHtml(message)}</span>`;
+  container.appendChild(toast);
+
+  requestAnimationFrame(() => toast.classList.add('show'));
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+    toast.classList.add('hide');
+    setTimeout(() => toast.remove(), 400);
+  }, duration);
+}
+
 function escapeHtml(text) {
   if (!text) return '';
   return text
