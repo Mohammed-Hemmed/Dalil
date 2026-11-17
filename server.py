@@ -15,11 +15,41 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 # -----------------------------------------------------------------
-# Local modules
+# Ensure current directory is in sys.path
 # -----------------------------------------------------------------
-import database
-import ai_model
-from auth import create_access_token, decode_access_token, get_password_hash, verify_password
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+# -----------------------------------------------------------------
+# Local modules (with resilient fallbacks)
+# -----------------------------------------------------------------
+try:
+    import database
+except ImportError:
+    from . import database
+
+try:
+    import ai_model
+except ImportError:
+    class MockUnimateAI:
+        def predict(self, prompt: str, major: str = "عام", language: str = "ar") -> str:
+            return (
+                f"### 🎓 مرحباً بك في UNIMATE ({major})\n\n"
+                f"تم استلام استفسارك: **{prompt}**\n\n"
+                "> *ملاحظة:* الموديل جاهز للربط عبر ملف `ai_model.py`."
+            )
+    class MockAIModule:
+        UnimateAI = MockUnimateAI
+        @staticmethod
+        def get_ai_response(prompt: str, major: str = "عام", language: str = "ar") -> str:
+            return MockUnimateAI().predict(prompt, major, language)
+    ai_model = MockAIModule()
+
+try:
+    from auth import create_access_token, decode_access_token, get_password_hash, verify_password
+except ImportError:
+    from .auth import create_access_token, decode_access_token, get_password_hash, verify_password
 
 # -----------------------------------------------------------------
 # FastAPI app configuration
