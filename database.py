@@ -191,4 +191,8 @@ def update_user_major(user_id: int, new_major: str) -> bool:
 
 
 # Initialize database automatically
-init_db()
+try:
+    init_db()
+except Exception as e:
+    print(f"Warning: Database initialization failed on startup: {e}")
+
