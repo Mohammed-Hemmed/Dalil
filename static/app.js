@@ -283,28 +283,25 @@ function renderChatHistoryList() {
 
 function deleteChat(id, event) {
   if (event) event.stopPropagation();
-  if (confirm(state.language === 'ar' ? 'هل تريد بالتأكيد حذف هذه المحادثة؟' : 'Delete this chat?')) {
-    delete state.chats[id];
-    saveChatsToStorage();
-    if (state.currentChatId === id) {
-      const remaining = Object.keys(state.chats);
-      if (remaining.length > 0) {
-        loadChat(remaining[remaining.length - 1]);
-      } else {
-        resetToHome();
-      }
+  delete state.chats[id];
+  saveChatsToStorage();
+  if (state.currentChatId === id) {
+    const remaining = Object.keys(state.chats);
+    if (remaining.length > 0) {
+      loadChat(remaining[remaining.length - 1]);
+    } else {
+      resetToHome();
     }
   }
+  showToast('تم حذف المحادثة.', 'info');
 }
 
 function clearCurrentChat() {
   if (!state.currentChatId) return;
-  if (confirm(state.language === 'ar' ? 'هل ترغب في مسح رسائل هذه المحادثة؟' : 'Clear this conversation?')) {
-    state.chats[state.currentChatId].messages = [];
-    saveChatsToStorage();
-    loadChat(state.currentChatId);
-    showToast(state.language === 'ar' ? 'تم مسح المحادثة بنجاح.' : 'Chat cleared successfully.', 'info');
-  }
+  state.chats[state.currentChatId].messages = [];
+  saveChatsToStorage();
+  loadChat(state.currentChatId);
+  showToast(state.language === 'ar' ? 'تم مسح المحادثة بنجاح.' : 'Chat cleared successfully.', 'info');
 }
 
 function exportChatMarkdown() {
@@ -605,7 +602,7 @@ function copyMessageText(btn) {
 
 function speakMessageText(btn) {
   if (!state.speechSynth) {
-    alert('ميزة القراءة الصوتية غير مدعومة في هذا المتصفح.');
+    showToast('ميزة القراءة الصوتية غير مدعومة في هذا المتصفح.', 'info');
     return;
   }
 
@@ -656,7 +653,7 @@ function initSpeechRecognition() {
 
 function toggleVoiceDictation() {
   if (!state.recognition) {
-    alert(state.language === 'ar' ? 'الإدخال الصوتي غير مدعوم في متصفحك الحالي.' : 'Voice recognition not supported in this browser.');
+    showToast(state.language === 'ar' ? 'الإدخال الصوتي غير مدعوم في متصفحك الحالي.' : 'Voice recognition not supported in this browser.', 'info');
     return;
   }
 
@@ -699,7 +696,7 @@ async function handleFileUpload(event) {
       previewBar.style.display = 'flex';
     }
   } catch (err) {
-    alert(`خطأ أثناء رفع الملف: ${err.message}`);
+    showToast(`خطأ أثناء رفع الملف: ${err.message}`, 'error');
   }
 }
 
@@ -977,7 +974,6 @@ async function submitRegister(event) {
 
 async function handleLogout(event) {
   if (event) event.stopPropagation();
-  if (!confirm('هل تريد بالتأكيد تسجيل الخروج ومسح جلسة المحادثة؟')) return;
 
   if (state.token) {
     try {
@@ -1271,7 +1267,8 @@ function togglePomodoro() {
         clearInterval(pomoTimer);
         pomoRunning = false;
         playTimerSound();
-        alert(pomoMode === 'work' ? '🎉 انتهت جلسة المذاكرة! حان وقت استراحة قصيرة.' : '🔔 انتهت الاستراحة! استعد للمذاكرة.');
+        const msg = pomoMode === 'work' ? '🎉 انتهت جلسة المذاكرة! حان وقت استراحة قصيرة.' : '🔔 انتهت الاستراحة! استعد للمذاكرة.';
+        showToast(msg, 'success', 5000);
         setPomodoroMode(pomoMode === 'work' ? 'short' : 'work');
       }
     }, 1000);
@@ -1318,7 +1315,7 @@ async function requestFlashcards(topic = '') {
     currentCardIndex = 0;
     renderCurrentFlashcard();
   } catch (err) {
-    alert('تعذر تحميل البطاقات');
+    showToast('تعذر تحميل البطاقات', 'error');
   }
 }
 
