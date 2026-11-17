@@ -7,7 +7,7 @@ import os
 import sys
 from typing import List, Optional, Dict, Any
 
-from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi import FastAPI, HTTPException, Header, Depends, UploadFile, File, Body
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -279,7 +279,7 @@ async def upload_document(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/flashcards/generate")
-async def generate_flashcards(data: Dict[str, Any]):
+async def generate_flashcards(data: Dict[str, Any] = Body(...)):
     topic = data.get("topic", "مفاهيم التخصص الجامعي")
     cards = [
         {
@@ -310,7 +310,7 @@ async def generate_flashcards(data: Dict[str, Any]):
     return {"topic": topic, "flashcards": cards}
 
 @app.post("/api/quiz/generate")
-async def generate_quiz(data: Dict[str, Any]):
+async def generate_quiz(data: Dict[str, Any] = Body(...)):
     topic = data.get("topic", "المفاهيم الأكاديمية والتخصص")
     questions = [
         {
