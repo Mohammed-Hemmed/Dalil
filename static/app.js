@@ -450,7 +450,7 @@ function appendMessageToDOM(role, content, animate = true) {
   if (role === 'user') {
     avatar.innerHTML = `<i class="fa-solid fa-graduation-cap"></i>`;
   } else {
-    avatar.innerHTML = `<img src="/assets/unimate_logo.jpg" alt="Unimate Avatar" onerror="this.src='/assets/logo.svg'">`;
+    avatar.innerHTML = `<img src="/assets/unimate_logo.png" alt="Unimate Avatar" onerror="this.src='/assets/logo.svg'">`;
   }
 
   const body = document.createElement('div');
@@ -527,7 +527,7 @@ function showTypingIndicator() {
   row.className = 'message-row assistant-row typing-indicator-row';
   row.innerHTML = `
     <div class="message-avatar assistant-avatar-badge">
-      <img src="/assets/unimate_logo.jpg" alt="Unimate" onerror="this.src='/assets/logo.svg'">
+      <img src="/assets/unimate_logo.png" alt="Unimate" onerror="this.src='/assets/logo.svg'">
     </div>
     <div class="message-body">
       <div class="message-bubble typing-dots">
