@@ -181,12 +181,16 @@ html[lang="en"] body {
 }
 
 .brand-logo-img {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
-  object-fit: cover;
-  box-shadow: 0 4px 15px rgba(6, 182, 212, 0.25);
-  border: 1px solid var(--border-glass);
+  object-fit: contain;
+  filter: drop-shadow(0 4px 12px rgba(6, 182, 212, 0.35));
+  transition: transform var(--transition-fast);
+}
+
+.brand-logo-container:hover .brand-logo-img {
+  transform: scale(1.05);
 }
 
 .brand-text {
@@ -661,12 +665,12 @@ html[lang="en"] .tool-btn:hover {
 }
 
 .welcome-logo-img {
-  width: 90px;
-  height: 90px;
+  width: 96px;
+  height: 96px;
   border-radius: 24px;
-  object-fit: cover;
-  box-shadow: 0 10px 35px rgba(6, 182, 212, 0.35);
-  border: 2px solid var(--border-glass);
+  object-fit: contain;
+  filter: drop-shadow(0 12px 35px rgba(6, 182, 212, 0.45));
+  border: none;
   animation: float 4s ease-in-out infinite;
 }
 
@@ -830,16 +834,17 @@ html[lang="en"] .tool-btn:hover {
 }
 
 .assistant-avatar-badge, .message-wrapper.assistant .message-avatar {
-  background: linear-gradient(135deg, var(--brand-cyan), var(--brand-indigo));
+  background: transparent;
   color: #ffffff;
   box-shadow: 0 4px 15px rgba(6, 182, 212, 0.35);
+  border-radius: 10px;
   overflow: hidden;
 }
 
 .assistant-avatar-badge img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .user-avatar-badge, .message-wrapper.user .message-avatar {
