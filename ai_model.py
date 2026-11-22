@@ -7,10 +7,13 @@ Connects the web platform (server.py) to Google GenAI (Gemma / Gemini).
 import os
 import sys
 from typing import Optional
-from dotenv import load_dotenv
 
-# Load .env file if available
-load_dotenv()
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception:
+    pass
+
 
 # Configuration
 DEFAULT_API_KEY = "AQ.Ab8RN6KbfwFm-uD7CtoBiAgfVhR1X4XfK3AuPkNkdOCisgQLKQ"
