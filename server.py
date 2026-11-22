@@ -31,7 +31,9 @@ except ImportError:
 
 try:
     import ai_model
-except ImportError:
+    print("[UNIMATE] Successfully loaded AI model from ai_model.py")
+except Exception as err:
+    print(f"[UNIMATE WARNING] Failed to import ai_model: {err}")
     class MockUnimateAI:
         def predict(self, prompt: str, major: str = "عام", language: str = "ar") -> str:
             return (
