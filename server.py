@@ -39,7 +39,7 @@ except Exception as err:
             return (
                 f"### 🎓 مرحباً بك في UNIMATE ({major})\n\n"
                 f"تم استلام استفسارك: **{prompt}**\n\n"
-                "> *ملاحظة:* الموديل جاهز للربط عبر ملف `ai_model.py`."
+                f"> *تنبيه:* تعذر تشغيل الموديل، السبب: `{err}`"
             )
     class MockAIModule:
         UnimateAI = MockUnimateAI
