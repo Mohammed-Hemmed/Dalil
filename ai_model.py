@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 UNIMATE AI Model Engine
-Connects the web platform (server.py) to Google GenAI (Gemma / Gemini).
+Connects the web platform (server.py) to Alibaba Cloud Model Studio (Qwen VL OCR).
 """
 
+import json
 import os
 import sys
+import urllib.error
+import urllib.request
 from typing import Optional
 
 try:
@@ -14,36 +17,55 @@ try:
 except Exception:
     pass
 
-
 # Configuration
 DEFAULT_API_KEY = "sk-ws-H.DIYRIMM.hsTV.MEUCIQDSvgzuWrx5RqoOA19XmaKdD4fDYFgsE3cAxZ8bB0RFCQIgFmIXp39dsJPCIAbg8-qP5_TQnyw_P09HiY7mPx22ec0"
-API_KEY = os.environ.get("GEMINI_API_KEY", DEFAULT_API_KEY).strip()
+DEFAULT_BASE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+
+API_KEY = os.environ.get("DASHSCOPE_API_KEY", DEFAULT_API_KEY).strip()
+BASE_URL = os.environ.get("DASHSCOPE_BASE_URL", DEFAULT_BASE_URL).strip().rstrip("/")
 PRIMARY_MODEL = os.environ.get("AI_MODEL", "qwen-vl-ocr").strip()
+FALLBACK_MODEL = os.environ.get("FALLBACK_MODEL", "qwen-vl-plus").strip()
 
-# Lazy client initialization
-_client = None
 
-def get_client():
-    global _client
-    if _client is None:
-        try:
-            from google import genai
-            _client = genai.Client(api_key=API_KEY)
-        except Exception as e:
-            print(f"[UNIMATE AI] Warning: Could not initialize Google GenAI Client: {e}")
-            _client = None
-    return _client
+def _call_chat_completions(model: str, system_instruction: str, prompt: str, timeout: int = 60) -> str:
+    url = f"{BASE_URL}/chat/completions"
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_instruction},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.7,
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {API_KEY}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    choices = data.get("choices") or []
+    if choices:
+        content = (choices[0].get("message") or {}).get("content")
+        if content:
+            return content.strip()
+    return ""
+
 
 class UnimateAI:
     def __init__(self, model_name: str = PRIMARY_MODEL):
         self.model_name = model_name
 
     def predict(self, prompt: str, major: str = "عام", language: str = "ar") -> str:
-        client = get_client()
-        if not client:
+        if not API_KEY:
             return (
                 "⚠️ لم يتم الاتصال بموديل الذكاء الاصطناعي بنجاح. "
-                "يرجى التأكد من تثبيت مكتبة `google-genai` وصحة مفتاح API."
+                "يرجى التأكد من صحة مفتاح API."
             )
 
         system_instruction = (
@@ -54,39 +76,35 @@ class UnimateAI:
             f"Include relevant academic advice, formulas, or step-by-step solutions when appropriate."
         )
 
-        from google.genai import types
-        config = types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            temperature=0.7,
-        )
-
-        # Try primary model first (e.g. gemma-4-26b-a4b-it)
+        # Try primary model first (e.g. qwen-vl-ocr)
         try:
-            response = client.models.generate_content(
-                model=self.model_name,
-                contents=prompt,
-                config=config,
-            )
-            if response and response.text:
-                return response.text.strip()
-        except Exception as err:
-            err_msg = str(err)
+            text = _call_chat_completions(self.model_name, system_instruction, prompt)
+            if text:
+                return text
+        except urllib.error.HTTPError as err:
+            err_body = err.read().decode("utf-8", errors="replace")
+            err_msg = f"HTTP {err.code}: {err_body}"
             print(f"[UNIMATE AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
-            
-            # If primary model is unavailable or overloaded (503 / 404), fallback smoothly
             if FALLBACK_MODEL and FALLBACK_MODEL != self.model_name:
                 try:
                     print(f"[UNIMATE AI] Falling back to backup model '{FALLBACK_MODEL}'...")
-                    response = client.models.generate_content(
-                        model=FALLBACK_MODEL,
-                        contents=prompt,
-                        config=config,
-                    )
-                    if response and response.text:
-                        return response.text.strip()
+                    text = _call_chat_completions(FALLBACK_MODEL, system_instruction, prompt)
+                    if text:
+                        return text
                 except Exception as fallback_err:
                     print(f"[UNIMATE AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
-            
+            return f"⚠️ حدث خطأ أثناء الاتصال بالموديل: {err_msg}"
+        except Exception as err:
+            err_msg = str(err)
+            print(f"[UNIMATE AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
+            if FALLBACK_MODEL and FALLBACK_MODEL != self.model_name:
+                try:
+                    print(f"[UNIMATE AI] Falling back to backup model '{FALLBACK_MODEL}'...")
+                    text = _call_chat_completions(FALLBACK_MODEL, system_instruction, prompt)
+                    if text:
+                        return text
+                except Exception as fallback_err:
+                    print(f"[UNIMATE AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
             return f"⚠️ حدث خطأ أثناء الاتصال بالموديل: {err_msg}"
 
         return "لم يتم استلام رد من الموديل."
