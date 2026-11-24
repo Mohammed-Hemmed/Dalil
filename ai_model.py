@@ -16,10 +16,9 @@ except Exception:
 
 
 # Configuration
-DEFAULT_API_KEY = "AQ.Ab8RN6KbfwFm-uD7CtoBiAgfVhR1X4XfK3AuPkNkdOCisgQLKQ"
+DEFAULT_API_KEY = "sk-ws-H.DIYRIMM.hsTV.MEUCIQDSvgzuWrx5RqoOA19XmaKdD4fDYFgsE3cAxZ8bB0RFCQIgFmIXp39dsJPCIAbg8-qP5_TQnyw_P09HiY7mPx22ec0"
 API_KEY = os.environ.get("GEMINI_API_KEY", DEFAULT_API_KEY).strip()
-PRIMARY_MODEL = os.environ.get("AI_MODEL", "gemma-4-26b-a4b-it").strip()
-FALLBACK_MODEL = os.environ.get("FALLBACK_MODEL", "gemini-3.5-flash").strip()
+PRIMARY_MODEL = os.environ.get("AI_MODEL", "qwen-vl-ocr").strip()
 
 # Lazy client initialization
 _client = None
