@@ -220,11 +220,11 @@ async def chat_endpoint(data: ChatRequest):
     return {"reply": reply, "major": data.major}
 
 # -----------------------------------------------------------------
-# Local BERT Prerequisite Timing Classifier (ML/Fine-tuning-lora)
+# Local BERT Prerequisite Timing Classifier (ML)
 # -----------------------------------------------------------------
 _PREREQ_MODEL_DIR = os.environ.get(
     "PREREQ_MODEL_DIR",
-    os.path.join(BASE_DIR, "ML", "Fine-tuning-lora"),
+    os.path.join(BASE_DIR, "ML"),
 )
 _PREREQ_LABELS_AR = {
     "before": "متطلب سابق (يجب اجتيازه قبل تسجيل المادة)",
@@ -245,15 +245,13 @@ def _resolve_prereq_model_dir() -> str:
     env_dir = os.environ.get("PREREQ_MODEL_DIR", "").strip()
     candidates = [
         env_dir,
-        os.path.join(BASE_DIR, "ML", "Fine-tuning-lora"),
-        os.path.join(BASE_DIR, "ml", "Fine-tuning-lora"),
-        os.path.join(BASE_DIR, "ML", "fine-tuning-lora"),
-        os.path.join(BASE_DIR, "Fine-tuning-lora"),
+        os.path.join(BASE_DIR, "ML"),
+        os.path.join(BASE_DIR, "ml"),
     ]
     for path in candidates:
         if path and os.path.isdir(path) and os.path.isfile(os.path.join(path, "config.json")):
             return path
-    return env_dir or os.path.join(BASE_DIR, "ML", "Fine-tuning-lora")
+    return env_dir or os.path.join(BASE_DIR, "ML")
 
 
 def _run_prereq_prediction(text: str) -> Dict[str, Any]:
