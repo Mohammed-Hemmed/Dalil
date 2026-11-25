@@ -241,17 +241,35 @@ _prereq_model = None
 _prereq_torch = None
 
 
+def _resolve_prereq_model_dir() -> str:
+    env_dir = os.environ.get("PREREQ_MODEL_DIR", "").strip()
+    candidates = [
+        env_dir,
+        os.path.join(BASE_DIR, "ML", "Fine-tuning-lora"),
+        os.path.join(BASE_DIR, "ml", "Fine-tuning-lora"),
+        os.path.join(BASE_DIR, "ML", "fine-tuning-lora"),
+        os.path.join(BASE_DIR, "Fine-tuning-lora"),
+    ]
+    for path in candidates:
+        if path and os.path.isdir(path) and os.path.isfile(os.path.join(path, "config.json")):
+            return path
+    return env_dir or os.path.join(BASE_DIR, "ML", "Fine-tuning-lora")
+
+
 def _run_prereq_prediction(text: str) -> Dict[str, Any]:
     global _prereq_tokenizer, _prereq_model, _prereq_torch
     if _prereq_tokenizer is None or _prereq_model is None:
-        if not os.path.isdir(_PREREQ_MODEL_DIR):
-            raise FileNotFoundError(f"مجلد الموديل غير موجود: {_PREREQ_MODEL_DIR}")
+        model_dir = _resolve_prereq_model_dir()
+        if not os.path.isdir(model_dir):
+            raise FileNotFoundError(
+                f"مجلد الموديل غير موجود على السيرفر: {model_dir} — تأكد من رفع مجلد ML/Fine-tuning-lora إلى المستودع على GitHub/Render"
+            )
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         _prereq_torch = torch
-        _prereq_tokenizer = AutoTokenizer.from_pretrained(_PREREQ_MODEL_DIR)
-        _prereq_model = AutoModelForSequenceClassification.from_pretrained(_PREREQ_MODEL_DIR)
+        _prereq_tokenizer = AutoTokenizer.from_pretrained(model_dir)
+        _prereq_model = AutoModelForSequenceClassification.from_pretrained(model_dir)
         _prereq_model.eval()
 
     inputs = _prereq_tokenizer(
