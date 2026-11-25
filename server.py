@@ -53,22 +53,7 @@ try:
 except ImportError:
     from .auth import create_access_token, decode_access_token, get_password_hash, verify_password
 
-prereq_model_error = ""
-try:
-    import prereq_model
-    print("[UNIMATE] Successfully loaded local prerequisite classifier from prereq_model.py")
-except ImportError:
-    try:
-        from . import prereq_model
-        print("[UNIMATE] Successfully loaded local prerequisite classifier from .prereq_model")
-    except Exception as err:
-        prereq_model_error = str(err)
-        print(f"[UNIMATE WARNING] Failed to import prereq_model: {err}")
-        prereq_model = None
-except Exception as err:
-    prereq_model_error = str(err)
-    print(f"[UNIMATE WARNING] Failed to import prereq_model: {err}")
-    prereq_model = None
+# Prerequisite classifier is embedded directly below (no external prereq_model import needed)
 
 # -----------------------------------------------------------------
 # FastAPI app configuration
@@ -237,15 +222,68 @@ async def chat_endpoint(data: ChatRequest):
 # -----------------------------------------------------------------
 # Local BERT Prerequisite Timing Classifier (ML/Fine-tuning-lora)
 # -----------------------------------------------------------------
+_PREREQ_MODEL_DIR = os.environ.get(
+    "PREREQ_MODEL_DIR",
+    os.path.join(BASE_DIR, "ML", "Fine-tuning-lora"),
+)
+_PREREQ_LABELS_AR = {
+    "before": "متطلب سابق (يجب اجتيازه قبل تسجيل المادة)",
+    "before_or_concurrent": "متطلب سابق أو متزامن (يمكن دراسته قبل المادة أو معها في نفس الفصل)",
+    "concurrent": "متطلب متزامن (يُدرس مع المادة في نفس الفصل)",
+}
+_PREREQ_LABELS_EN = {
+    "before": "Prerequisite (must be completed before taking the course)",
+    "before_or_concurrent": "Prerequisite or Concurrent (can be taken before or alongside)",
+    "concurrent": "Concurrent (must be taken in the same semester)",
+}
+_prereq_tokenizer = None
+_prereq_model = None
+_prereq_torch = None
+
+
+def _run_prereq_prediction(text: str) -> Dict[str, Any]:
+    global _prereq_tokenizer, _prereq_model, _prereq_torch
+    if _prereq_tokenizer is None or _prereq_model is None:
+        if not os.path.isdir(_PREREQ_MODEL_DIR):
+            raise FileNotFoundError(f"مجلد الموديل غير موجود: {_PREREQ_MODEL_DIR}")
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+        _prereq_torch = torch
+        _prereq_tokenizer = AutoTokenizer.from_pretrained(_PREREQ_MODEL_DIR)
+        _prereq_model = AutoModelForSequenceClassification.from_pretrained(_PREREQ_MODEL_DIR)
+        _prereq_model.eval()
+
+    inputs = _prereq_tokenizer(
+        text,
+        truncation=True,
+        max_length=512,
+        return_tensors="pt",
+    )
+    with _prereq_torch.no_grad():
+        outputs = _prereq_model(**inputs)
+        probs = _prereq_torch.softmax(outputs.logits, dim=-1)[0]
+
+    id2label = _prereq_model.config.id2label
+    probabilities: Dict[str, float] = {}
+    best_idx = int(_prereq_torch.argmax(probs).item())
+    for idx, prob in enumerate(probs.tolist()):
+        label = id2label.get(idx) or id2label.get(str(idx)) or str(idx)
+        probabilities[label] = round(prob * 100, 2)
+
+    best_label = id2label.get(best_idx) or id2label.get(str(best_idx)) or str(best_idx)
+    return {
+        "input": text,
+        "label": best_label,
+        "label_ar": _PREREQ_LABELS_AR.get(best_label, best_label),
+        "label_en": _PREREQ_LABELS_EN.get(best_label, best_label),
+        "confidence": probabilities[best_label],
+        "probabilities": probabilities,
+    }
+
+
 @app.post("/api/prereq/predict")
 async def predict_prerequisite(data: PrereqRequest):
-    global prereq_model
-    if prereq_model is None:
-        detail = f"الموديل المحلي غير متاح حالياً ({prereq_model_error})" if prereq_model_error else "الموديل المحلي غير متاح حالياً"
-        raise HTTPException(status_code=503, detail=detail)
-    if not hasattr(prereq_model, "predict_prerequisite_timing"):
-        import importlib
-        prereq_model = importlib.reload(prereq_model)
     text = (data.text or "").strip()
     if not text:
         parts = [p.strip() for p in (data.source_course or "", data.target_course or "") if p and p.strip()]
@@ -253,7 +291,7 @@ async def predict_prerequisite(data: PrereqRequest):
     if not text:
         raise HTTPException(status_code=400, detail="يرجى إدخال نص المتطلب أو رموز المواد")
     try:
-        return prereq_model.predict_prerequisite_timing(text)
+        return _run_prereq_prediction(text)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
