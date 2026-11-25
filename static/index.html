@@ -85,6 +85,10 @@
             <i class="fa-solid fa-clipboard-question tool-icon quiz-color"></i>
             <span data-i18n="tool_quiz">اختبار تجريبي (Quiz)</span>
           </button>
+          <button class="tool-btn" onclick="openPrereqModal()">
+            <i class="fa-solid fa-diagram-project tool-icon prereq-color"></i>
+            <span data-i18n="tool_prereq">محلل المتطلبات السابقة</span>
+          </button>
         </nav>
       </div>
 
@@ -502,6 +506,46 @@
 
         <div class="quiz-score-banner" id="quiz-score-banner" style="display: none;">
           <h4>نتيجتك في الاختبار: <span id="quiz-score-display">0 / 3</span></h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 4b. Prerequisite Classifier Modal (Local BERT Model) -->
+  <div class="modal-overlay" id="prereq-modal">
+    <div class="modal-box prereq-modal-box">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-diagram-project modal-title-icon prereq-color"></i>
+          <div>
+            <h3>محلل المتطلبات السابقة للمواد</h3>
+            <small>تصنيف توقيت المتطلب (سابق، متزامن، أو سابق/متزامن) عبر موديل BERT المحلي</small>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeModal('prereq-modal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="quiz-topic-bar">
+          <input type="text" id="prereq-input" placeholder="مثال: BIOL 200 أو Concurrent enrollment in PHYS 101" onkeydown="if(event.key==='Enter') predictPrerequisite()">
+          <button class="primary-btn" id="prereq-submit-btn" onclick="predictPrerequisite()">تحليل</button>
+        </div>
+
+        <div class="prereq-examples">
+          <span>أمثلة سريعة:</span>
+          <button type="button" class="prereq-chip" onclick="fillPrereqExample('BIOL 200')">BIOL 200</button>
+          <button type="button" class="prereq-chip" onclick="fillPrereqExample('AGSC 212 or ECON 203')">AGSC 212 or ECON 203</button>
+          <button type="button" class="prereq-chip" onclick="fillPrereqExample('Concurrent enrollment in PHYS 101')">Concurrent PHYS 101</button>
+        </div>
+
+        <div class="prereq-result-card" id="prereq-result-card" style="display: none;">
+          <div class="prereq-result-header">
+            <span class="prereq-badge" id="prereq-label-badge">before</span>
+            <span class="prereq-confidence" id="prereq-confidence">97.7%</span>
+          </div>
+          <p class="prereq-desc" id="prereq-label-desc"></p>
+          <div class="prereq-probs" id="prereq-probs-list"></div>
         </div>
       </div>
     </div>
