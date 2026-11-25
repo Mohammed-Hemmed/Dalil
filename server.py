@@ -53,6 +53,13 @@ try:
 except ImportError:
     from .auth import create_access_token, decode_access_token, get_password_hash, verify_password
 
+try:
+    import prereq_model
+    print("[UNIMATE] Successfully loaded local prerequisite classifier from prereq_model.py")
+except Exception as err:
+    print(f"[UNIMATE WARNING] Failed to import prereq_model: {err}")
+    prereq_model = None
+
 # -----------------------------------------------------------------
 # FastAPI app configuration
 # -----------------------------------------------------------------
@@ -130,6 +137,11 @@ class GpaRequest(BaseModel):
     previous_gpa: Optional[float] = 0.0
     previous_credits: Optional[float] = 0.0
     courses: List[GpaCourse]
+
+class PrereqRequest(BaseModel):
+    text: Optional[str] = ""
+    source_course: Optional[str] = ""
+    target_course: Optional[str] = ""
 
 # -----------------------------------------------------------------
 # Authentication endpoints (JWT based)
@@ -211,6 +223,26 @@ async def chat_endpoint(data: ChatRequest):
         language=data.language or "ar",
     )
     return {"reply": reply, "major": data.major}
+
+# -----------------------------------------------------------------
+# Local BERT Prerequisite Timing Classifier (ML/Fine-tuning-lora)
+# -----------------------------------------------------------------
+@app.post("/api/prereq/predict")
+async def predict_prerequisite(data: PrereqRequest):
+    if prereq_model is None:
+        raise HTTPException(status_code=503, detail="الموديل المحلي غير متاح حالياً")
+    text = (data.text or "").strip()
+    if not text:
+        parts = [p.strip() for p in (data.source_course or "", data.target_course or "") if p and p.strip()]
+        text = " -> ".join(parts)
+    if not text:
+        raise HTTPException(status_code=400, detail="يرجى إدخال نص المتطلب أو رموز المواد")
+    try:
+        return prereq_model.predict_prerequisite_timing(text)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"خطأ في تشغيل الموديل المحلي: {str(e)}")
 
 # -----------------------------------------------------------------
 # GPA calculator (unchanged logic, just kept here)
@@ -407,8 +439,3 @@ if __name__ == "__main__":
     import uvicorn
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", 8000))
-    print("=" * 60)
-    print("🎓 UNIMATE - Smart University Portal")
-    print(f"🌐 Running on: http://{host}:{port}")
-    print("=" * 60)
-    uvicorn.run("server:app", host=host, port=port, reload=False)
