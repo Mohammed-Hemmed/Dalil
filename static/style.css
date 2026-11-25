@@ -316,6 +316,7 @@ html[lang="en"] .tool-btn:hover {
 .pomodoro-color { color: var(--accent-pomodoro); }
 .flash-color { color: var(--accent-flashcards); }
 .quiz-color { color: var(--accent-quiz); }
+.prereq-color { color: #06b6d4; }
 
 /* History Section */
 .history-section {
@@ -1985,4 +1986,111 @@ html[lang="en"] .tool-btn:hover {
 }
 .toast-item.info .toast-icon {
   color: #0ea5e9;
+}
+
+
+/* ===================================================================
+   PREREQUISITE CLASSIFIER MODAL
+   =================================================================== */
+.prereq-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.prereq-chip {
+  background: var(--bg-tertiary, rgba(148, 163, 184, 0.12));
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.prereq-chip:hover {
+  border-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.12);
+}
+
+.prereq-result-card {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary, rgba(15, 23, 42, 0.04));
+}
+
+.prereq-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.prereq-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  background: rgba(6, 182, 212, 0.15);
+  color: #06b6d4;
+  direction: ltr;
+}
+
+.prereq-confidence {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #10b981;
+}
+
+.prereq-desc {
+  margin: 0 0 14px 0;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.prereq-probs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prereq-prob-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.prereq-prob-label {
+  color: var(--text-secondary);
+  direction: ltr;
+  text-align: left;
+}
+
+.prereq-prob-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.prereq-prob-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #06b6d4, #3b82f6);
+}
+
+.prereq-prob-val {
+  text-align: end;
+  font-weight: 600;
+  color: var(--text-primary);
 }
