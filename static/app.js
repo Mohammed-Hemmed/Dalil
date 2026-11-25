@@ -1485,3 +1485,76 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 }
+
+
+/* ===================================================================
+   PREREQUISITE TIMING CLASSIFIER (LOCAL BERT MODEL)
+   =================================================================== */
+function openPrereqModal() {
+  openModal('prereq-modal');
+  const input = document.getElementById('prereq-input');
+  if (input) setTimeout(() => input.focus(), 100);
+}
+
+function fillPrereqExample(text) {
+  const input = document.getElementById('prereq-input');
+  if (input) {
+    input.value = text;
+    predictPrerequisite();
+  }
+}
+
+async function predictPrerequisite() {
+  const input = document.getElementById('prereq-input');
+  const btn = document.getElementById('prereq-submit-btn');
+  const card = document.getElementById('prereq-result-card');
+  const text = input ? input.value.trim() : '';
+
+  if (!text) {
+    showToast('يرجى إدخال نص المتطلب أو رمز المادة', 'error');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'جاري التحليل...';
+  }
+
+  try {
+    const res = await fetch('/api/prereq/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || 'تعذر تحليل المتطلب');
+    }
+
+    document.getElementById('prereq-label-badge').textContent = data.label;
+    document.getElementById('prereq-confidence').textContent = `${data.confidence}%`;
+    document.getElementById('prereq-label-desc').textContent = data.label_ar || data.label;
+
+    const probsList = document.getElementById('prereq-probs-list');
+    probsList.innerHTML = Object.entries(data.probabilities || {})
+      .map(([lbl, pct]) => `
+        <div class="prereq-prob-row">
+          <span class="prereq-prob-label">${escapeHtml(lbl)}</span>
+          <div class="prereq-prob-track">
+            <div class="prereq-prob-fill" style="width: ${Math.min(100, Math.max(0, pct))}%"></div>
+          </div>
+          <span class="prereq-prob-val">${pct}%</span>
+        </div>
+      `)
+      .join('');
+
+    if (card) card.style.display = 'block';
+  } catch (err) {
+    showToast(err.message || 'حدث خطأ أثناء الاتصال بالموديل المحلي', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'تحليل';
+    }
+  }
+}
