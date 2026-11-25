@@ -53,10 +53,20 @@ try:
 except ImportError:
     from .auth import create_access_token, decode_access_token, get_password_hash, verify_password
 
+prereq_model_error = ""
 try:
     import prereq_model
     print("[UNIMATE] Successfully loaded local prerequisite classifier from prereq_model.py")
+except ImportError:
+    try:
+        from . import prereq_model
+        print("[UNIMATE] Successfully loaded local prerequisite classifier from .prereq_model")
+    except Exception as err:
+        prereq_model_error = str(err)
+        print(f"[UNIMATE WARNING] Failed to import prereq_model: {err}")
+        prereq_model = None
 except Exception as err:
+    prereq_model_error = str(err)
     print(f"[UNIMATE WARNING] Failed to import prereq_model: {err}")
     prereq_model = None
 
@@ -229,8 +239,13 @@ async def chat_endpoint(data: ChatRequest):
 # -----------------------------------------------------------------
 @app.post("/api/prereq/predict")
 async def predict_prerequisite(data: PrereqRequest):
+    global prereq_model
     if prereq_model is None:
-        raise HTTPException(status_code=503, detail="الموديل المحلي غير متاح حالياً")
+        detail = f"الموديل المحلي غير متاح حالياً ({prereq_model_error})" if prereq_model_error else "الموديل المحلي غير متاح حالياً"
+        raise HTTPException(status_code=503, detail=detail)
+    if not hasattr(prereq_model, "predict_prerequisite_timing"):
+        import importlib
+        prereq_model = importlib.reload(prereq_model)
     text = (data.text or "").strip()
     if not text:
         parts = [p.strip() for p in (data.source_course or "", data.target_course or "") if p and p.strip()]
