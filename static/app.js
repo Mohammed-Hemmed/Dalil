@@ -43,7 +43,16 @@ const i18n = {
     tool_pomodoro: 'مؤقت بومودورو للمذاكرة',
     tool_flashcards: 'بطاقات الاستذكار (Flashcards)',
     tool_quiz: 'اختبار تجريبي (Quiz)',
+    tool_prereq: 'محلل المتطلبات السابقة',
     recent_chats: 'المحادثات السابقة',
+    no_recent_chats: 'لا توجد محادثات سابقة',
+    guest_name: 'طالب جامعي',
+    login_btn: 'تسجيل الدخول',
+    chip_summarize: '/تلخيص',
+    chip_explain: '/شرح',
+    chip_quiz: '/كويز',
+    chip_apa: '/توثيق_APA',
+    chip_solve: '/حل_مسألة',
     dark_mode: 'الوضع الداكن',
     light_mode: 'الوضع الفاتح',
     clear_chat: 'مسح',
@@ -70,7 +79,16 @@ const i18n = {
     tool_pomodoro: 'Study Pomodoro Timer',
     tool_flashcards: 'Flashcards',
     tool_quiz: 'Practice Quiz',
+    tool_prereq: 'Prerequisites Analyzer',
     recent_chats: 'Recent Chats',
+    no_recent_chats: 'No recent chats',
+    guest_name: 'University Student',
+    login_btn: 'Login',
+    chip_summarize: '/summarize',
+    chip_explain: '/explain',
+    chip_quiz: '/quiz',
+    chip_apa: '/APA_cite',
+    chip_solve: '/solve',
     dark_mode: 'Dark Mode',
     light_mode: 'Light Mode',
     clear_chat: 'Clear',
@@ -256,7 +274,7 @@ function renderChatHistoryList() {
   const chatIds = Object.keys(state.chats).reverse();
 
   if (chatIds.length === 0) {
-    listEl.innerHTML = `<div style="padding: 10px; font-size: 0.8rem; color: var(--text-muted); text-align: center;">لا توجد محادثات سابقة</div>`;
+    listEl.innerHTML = `<div style="padding: 10px; font-size: 0.8rem; color: var(--text-muted); text-align: center;">${i18n[state.language]?.no_recent_chats || 'لا توجد محادثات سابقة'}</div>`;
     return;
   }
 
@@ -281,8 +299,53 @@ function renderChatHistoryList() {
   });
 }
 
-function deleteChat(id, event) {
+function showDeleteConfirmModal() {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('confirm-delete-modal');
+    const titleEl = document.getElementById('confirm-delete-title');
+    const descEl = document.getElementById('confirm-delete-desc');
+    const cancelBtn = document.getElementById('confirm-delete-cancel-btn');
+    const okBtn = document.getElementById('confirm-delete-ok-btn');
+    const okText = document.getElementById('confirm-delete-ok-text');
+
+    if (!modal || !cancelBtn || !okBtn) {
+      resolve(true);
+      return;
+    }
+
+    const isAr = state.language === 'ar';
+    if (titleEl) titleEl.textContent = isAr ? 'تأكيد حذف المحادثة' : 'Delete Conversation';
+    if (descEl) descEl.textContent = isAr
+      ? 'هل أنت متأكد من حذف هذه المحادثة؟ سيتم حذفها نهائياً من المحادثات المحفوظة.'
+      : 'Are you sure you want to delete this conversation? It will be permanently removed from saved chats.';
+    cancelBtn.textContent = isAr ? 'إلغاء' : 'Cancel';
+    if (okText) okText.textContent = isAr ? 'حذف' : 'Delete';
+
+    const cleanup = (result) => {
+      modal.classList.remove('open');
+      cancelBtn.onclick = null;
+      okBtn.onclick = null;
+      modal.onclick = null;
+      resolve(result);
+    };
+
+    cancelBtn.onclick = () => cleanup(false);
+    okBtn.onclick = () => cleanup(true);
+    modal.onclick = (e) => {
+      if (e.target === modal) cleanup(false);
+    };
+
+    modal.classList.add('open');
+  });
+}
+
+async function deleteChat(id, event) {
   if (event) event.stopPropagation();
+  if (!state.chats[id]) return;
+
+  const confirmed = await showDeleteConfirmModal();
+  if (!confirmed) return;
+
   delete state.chats[id];
   saveChatsToStorage();
   if (state.currentChatId === id) {
@@ -293,15 +356,28 @@ function deleteChat(id, event) {
       resetToHome();
     }
   }
-  showToast('تم حذف المحادثة.', 'info');
+  showToast(state.language === 'ar' ? 'تم حذف المحادثة بنجاح.' : 'Conversation deleted successfully.', 'info');
 }
 
-function clearCurrentChat() {
-  if (!state.currentChatId) return;
-  state.chats[state.currentChatId].messages = [];
+async function clearCurrentChat() {
+  if (!state.currentChatId || !state.chats[state.currentChatId]) {
+    showToast(state.language === 'ar' ? 'لا توجد محادثة نشطة لحذفها.' : 'No active conversation to delete.', 'info');
+    return;
+  }
+
+  const confirmed = await showDeleteConfirmModal();
+  if (!confirmed) return;
+
+  const idToDelete = state.currentChatId;
+  delete state.chats[idToDelete];
   saveChatsToStorage();
-  loadChat(state.currentChatId);
-  showToast(state.language === 'ar' ? 'تم مسح المحادثة بنجاح.' : 'Chat cleared successfully.', 'info');
+  const remaining = Object.keys(state.chats);
+  if (remaining.length > 0) {
+    loadChat(remaining[remaining.length - 1]);
+  } else {
+    resetToHome();
+  }
+  showToast(state.language === 'ar' ? 'تم حذف المحادثة بنجاح.' : 'Conversation deleted successfully.', 'info');
 }
 
 function exportChatMarkdown() {
@@ -334,18 +410,40 @@ async function handleSendMessage() {
   const inputEl = document.getElementById('user-input');
   const text = inputEl.value.trim();
 
-  let messageText = text;
+  // Build the visible message (what the user sees in the chat bubble)
+  let displayText = text;
+  let attachedFilename = null;
+  let attachedSource = null;
+
   if (state.attachedFile) {
-    messageText = `[ملف مرفق: ${state.attachedFile.filename}]\n\n${state.attachedFile.preview}\n\n${text}`;
+    attachedFilename = state.attachedFile.filename;
+    attachedSource = state.attachedFile.stored_path || state.attachedFile.filename;
+    const sizeKb = state.attachedFile.size
+      ? (state.attachedFile.size / 1024).toFixed(1)
+      : '?';
+    const badge = `📎 ${attachedFilename} (${sizeKb} KB)`;
+
+    if (text) {
+      displayText = `${badge}\n\n${text}`;
+    } else {
+      // No typed text — auto-generate a prompt about the file
+      displayText = badge;
+    }
   }
 
-  if (!messageText) return;
+  if (!displayText) return;
+
+  // The actual query the AI will answer (plain text only, no OCR dump)
+  const aiQuery = text
+    || (attachedFilename
+        ? `الملف المرفق: ${attachedFilename} — لخّص محتوى الملف واشرح أهم النقاط.`
+        : '');
 
   // Ensure an active chat session exists
   if (!state.currentChatId) {
-    createNewChat(text || state.attachedFile.filename);
+    createNewChat(text || (attachedFilename || ''));
   } else if (state.chats[state.currentChatId].messages.length === 0) {
-    state.chats[state.currentChatId].title = text.slice(0, 30);
+    state.chats[state.currentChatId].title = (text || attachedFilename || '').slice(0, 30);
   }
 
   // Clear input UI
@@ -356,10 +454,10 @@ async function handleSendMessage() {
   const welcome = document.getElementById('welcome-screen');
   if (welcome) welcome.style.display = 'none';
 
-  // Add User Message
-  const userMsg = { role: 'user', content: messageText, timestamp: Date.now() };
+  // Add User Message (display version — no OCR content)
+  const userMsg = { role: 'user', content: displayText, timestamp: Date.now() };
   state.chats[state.currentChatId].messages.push(userMsg);
-  appendMessageToDOM('user', messageText);
+  appendMessageToDOM('user', displayText);
   saveChatsToStorage();
 
   // Show Typing Indicator
@@ -368,15 +466,21 @@ async function handleSendMessage() {
   toggleSendButtonState(true);
 
   try {
-    const cleanHistory = (state.chats[state.currentChatId].messages || [])
+    // Build a clean history of previous turns (exclude the just-pushed current user message)
+    const allMessages = state.chats[state.currentChatId].messages || [];
+    const cleanHistory = allMessages
+      .slice(0, -1)
       .slice(-8)
       .map(m => ({ role: m.role, content: m.content }));
 
     const payload = {
-      message: messageText,
+      message: aiQuery,
       history: cleanHistory,
       major: state.major,
-      language: state.language
+      language: state.language,
+      session_id: state.currentChatId || 'default',
+      use_rag: true,
+      ...(attachedSource ? { source_filter: attachedSource } : {})
     };
 
     const response = await fetch('/api/chat', {
@@ -393,7 +497,11 @@ async function handleSendMessage() {
     }
 
     const data = await response.json();
-    const replyText = data.reply || 'عذراً، لم أتمكن من الرد. يرجى المحاولة مرة أخرى.';
+    let replyText = data.reply || 'عذراً، لم أتمكن من الرد. يرجى المحاولة مرة أخرى.';
+    if (Array.isArray(data.citations) && data.citations.length > 0) {
+      const heading = state.language === 'ar' ? '📚 المصادر:' : '📚 Sources:';
+      replyText += `\n\n---\n**${heading}**\n` + data.citations.map(c => `- ${c}`).join('\n');
+    }
 
     // Remove typing indicator and typewriter effect
     typingEl.remove();
@@ -530,10 +638,8 @@ function showTypingIndicator() {
       <img src="/assets/unimate_logo.png" alt="Unimate" onerror="this.src='/assets/logo.svg'">
     </div>
     <div class="message-body">
-      <div class="message-bubble typing-dots">
-        <div class="typing-dot"></div>
-        <div class="typing-dot"></div>
-        <div class="typing-dot"></div>
+      <div class="typing-loader-wrap">
+        <div class="loader"></div>
       </div>
     </div>
   `;
@@ -647,8 +753,19 @@ function initSpeechRecognition() {
       state.isRecording = false;
       const micBtn = document.getElementById('mic-btn');
       if (micBtn) micBtn.classList.remove('active');
+      const voiceCb = document.getElementById('input-voice');
+      if (voiceCb) voiceCb.checked = false;
     };
   }
+}
+
+function handleVoiceCheckboxToggle(checkbox) {
+  if (!state.recognition) {
+    if (checkbox) checkbox.checked = false;
+    showToast(state.language === 'ar' ? 'الإدخال الصوتي غير مدعوم في متصفحك الحالي.' : 'Voice recognition not supported in this browser.', 'info');
+    return;
+  }
+  toggleVoiceDictation();
 }
 
 function toggleVoiceDictation() {
@@ -678,6 +795,11 @@ async function handleFileUpload(event) {
   const formData = new FormData();
   formData.append('file', file);
 
+  // Show a loading toast while the file is being processed
+  showToast(state.language === 'ar'
+    ? `⏳ جاري معالجة ${file.name} ...`
+    : `⏳ Processing ${file.name} ...`, 'info', 2000);
+
   try {
     const response = await fetch('/api/upload', {
       method: 'POST',
@@ -687,15 +809,44 @@ async function handleFileUpload(event) {
     if (!response.ok) throw new Error('فشل رفع الملف');
 
     const result = await response.json();
-    state.attachedFile = result;
+
+    // Store only metadata — NOT the extracted text preview
+    state.attachedFile = {
+      filename: result.filename,
+      stored_path: result.stored_path,
+      size: result.size,
+      chunks_indexed: result.chunks_indexed,
+      ocr_used: result.ocr_used,
+      ocr_engine: result.ocr_engine,
+      extracted_chars: result.extracted_chars,
+      warnings: result.warnings || []
+    };
 
     const previewBar = document.getElementById('attachment-preview-bar');
     const filenameEl = document.getElementById('attachment-filename');
     if (previewBar && filenameEl) {
-      filenameEl.textContent = `${result.filename} (${(result.size / 1024).toFixed(1)} KB)`;
+      const sizeKb = (result.size / 1024).toFixed(1);
+      const ragBadge = typeof result.chunks_indexed === 'number' && result.chunks_indexed > 0
+        ? ` • 📚 ${result.chunks_indexed} أجزاء`
+        : '';
+      const ocrBadge = result.ocr_used ? ' • 🔍 OCR' : '';
+      filenameEl.textContent = `${result.filename} (${sizeKb} KB${ocrBadge}${ragBadge})`;
       previewBar.style.display = 'flex';
     }
+
+    // Success notification
+    if (result.chunks_indexed > 0) {
+      showToast(state.language === 'ar'
+        ? `✅ تمت معالجة ${result.filename} — ${result.chunks_indexed} أجزاء مفهرسة وجاهزة للأسئلة`
+        : `✅ ${result.filename} processed — ${result.chunks_indexed} chunks indexed and ready`, 'success', 4000);
+    }
+
+    // Show warnings if any
+    if (result.warnings && result.warnings.length > 0) {
+      result.warnings.forEach(w => showToast(`⚠️ ${w}`, 'info', 5000));
+    }
   } catch (err) {
+    event.target.value = '';
     showToast(`خطأ أثناء رفع الملف: ${err.message}`, 'error');
   }
 }
@@ -717,7 +868,7 @@ function setupSidebarEventListeners() {
   const backdrop = document.getElementById('sidebar-backdrop');
   const newChatBtn = document.getElementById('new-chat-btn');
   const modelSelectorBtn = document.getElementById('model-selector-btn');
-  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+  const themeToggleInput = document.getElementById('themeToggle');
   const langToggleBtn = document.getElementById('lang-toggle-btn');
 
   if (toggleBtn) toggleBtn.onclick = toggleSidebar;
@@ -738,10 +889,9 @@ function setupSidebarEventListeners() {
     if (menu) menu.classList.remove('show');
   });
 
-  if (themeToggleBtn) {
-    themeToggleBtn.onclick = () => {
-      const nextTheme = state.theme === 'light' ? 'dark' : 'light';
-      setTheme(nextTheme);
+  if (themeToggleInput) {
+    themeToggleInput.onchange = () => {
+      setTheme(themeToggleInput.checked ? 'light' : 'dark');
     };
   }
 
@@ -756,15 +906,23 @@ function setupSidebarEventListeners() {
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
   const backdrop = document.getElementById('sidebar-backdrop');
-  sidebar.classList.toggle('open');
-  backdrop.classList.toggle('show');
+  if (window.innerWidth <= 900) {
+    sidebar.classList.toggle('open');
+    backdrop.classList.toggle('open');
+  } else {
+    sidebar.classList.toggle('collapsed');
+  }
 }
 
 function closeSidebar() {
   const sidebar = document.getElementById('sidebar');
   const backdrop = document.getElementById('sidebar-backdrop');
-  sidebar.classList.remove('open');
-  backdrop.classList.remove('show');
+  if (window.innerWidth <= 900) {
+    sidebar.classList.remove('open');
+    backdrop.classList.remove('open');
+  } else {
+    sidebar.classList.add('collapsed');
+  }
 }
 
 function selectModel(mode, name, desc) {
@@ -781,19 +939,16 @@ function setTheme(theme) {
   state.theme = theme;
   localStorage.setItem('unimate_theme', theme);
   const body = document.getElementById('app-body');
-  const textEl = document.getElementById('theme-text');
-  const iconEl = document.querySelector('#theme-toggle-btn i');
+  const themeToggleInput = document.getElementById('themeToggle');
 
   if (theme === 'dark') {
     body.classList.remove('light-mode');
     body.classList.add('dark-mode');
-    if (textEl) textEl.textContent = state.language === 'ar' ? 'الوضع الفاتح' : 'Light Mode';
-    if (iconEl) iconEl.className = 'fa-solid fa-sun';
+    if (themeToggleInput) themeToggleInput.checked = false;
   } else {
     body.classList.remove('dark-mode');
     body.classList.add('light-mode');
-    if (textEl) textEl.textContent = state.language === 'ar' ? 'الوضع الداكن' : 'Dark Mode';
-    if (iconEl) iconEl.className = 'fa-solid fa-moon';
+    if (themeToggleInput) themeToggleInput.checked = true;
   }
 }
 
@@ -817,6 +972,9 @@ function setLanguage(lang) {
     const key = el.getAttribute('data-i18n-placeholder');
     if (dict[key]) el.placeholder = dict[key];
   });
+
+  if (typeof renderChatHistoryList === 'function') renderChatHistoryList();
+  if (typeof updateAuthUI === 'function') updateAuthUI(state.currentUser);
 }
 
 /* ===================================================================
@@ -879,12 +1037,17 @@ function setAuthAlert(msg, type = 'error') {
 
 async function submitLogin(event) {
   event.preventDefault();
-  const username = document.getElementById('login-username').value.trim();
+  const studentId = document.getElementById('login-student-id').value.trim();
   const password = document.getElementById('login-password').value.trim();
   const btn = document.getElementById('login-submit-btn');
 
-  if (!username || !password) {
-    setAuthAlert('يرجى إدخال اسم المستخدم وكلمة المرور', 'error');
+  if (!studentId || !password) {
+    setAuthAlert('يرجى إدخال الرقم الجامعي وكلمة المرور', 'error');
+    return;
+  }
+
+  if (!/^\d{7}$/.test(studentId)) {
+    setAuthAlert('الرقم الجامعي يجب أن يتكون من 7 أرقام فقط', 'error');
     return;
   }
 
@@ -895,7 +1058,7 @@ async function submitLogin(event) {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
+      body: JSON.stringify({ student_id: studentId, password })
     });
     const data = await res.json();
 
@@ -917,24 +1080,36 @@ async function submitLogin(event) {
   }
 }
 
-function quickLoginDemo() {
-  const u = document.getElementById('login-username');
-  const p = document.getElementById('login-password');
-  if (u) u.value = 'student';
-  if (p) p.value = '123456';
-  submitLogin(new Event('submit'));
-}
-
 async function submitRegister(event) {
   event.preventDefault();
-  const username = document.getElementById('reg-username').value.trim();
-  const fullName = document.getElementById('reg-fullname').value.trim();
+  const studentId = document.getElementById('reg-student-id').value.trim();
+  const fullName = document.getElementById('reg-fullname').value.trim().replace(/\s+/g, ' ');
   const major = document.getElementById('reg-major').value;
   const password = document.getElementById('reg-password').value.trim();
   const btn = document.getElementById('register-submit-btn');
 
-  if (!username || !fullName || !password) {
+  if (!studentId || !fullName || !password) {
     setAuthAlert('يرجى ملء جميع الحقول المطلوبة', 'error');
+    return;
+  }
+
+  if (!/^\d{7}$/.test(studentId)) {
+    setAuthAlert('الرقم الجامعي يجب أن يتكون من 7 أرقام فقط', 'error');
+    return;
+  }
+
+  if (fullName.length > 30) {
+    setAuthAlert('الاسم الثلاثي يجب ألا يتجاوز 30 حرفاً', 'error');
+    return;
+  }
+
+  if (!/^[\u0621-\u064A\u0671-\u06D3a-zA-Z\s]+$/.test(fullName)) {
+    setAuthAlert('الاسم يجب أن يحتوي على حروف فقط بدون أرقام أو رموز', 'error');
+    return;
+  }
+
+  if (fullName.split(' ').length !== 3) {
+    setAuthAlert('يرجى إدخال الاسم الثلاثي (الاسم الأول واسم الأب واسم العائلة)', 'error');
     return;
   }
 
@@ -946,7 +1121,7 @@ async function submitRegister(event) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        username,
+        student_id: studentId,
         full_name: fullName,
         major,
         password
@@ -1028,24 +1203,30 @@ function updateAuthUI(user) {
     // Logged in
     setMajor(user.major || state.major);
     if (displayNameEl) displayNameEl.textContent = user.full_name;
-    if (userMajorEl) userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(user.major || state.major)}`;
+    if (userMajorEl) {
+      userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(user.major || state.major)}`;
+      userMajorEl.style.display = '';
+    }
     if (logoutMiniBtn) logoutMiniBtn.style.display = 'block';
 
     if (navAuthLabel) navAuthLabel.textContent = user.full_name.split(' ')[0];
     if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-graduate';
 
     if (settingsName) settingsName.textContent = user.full_name;
-    if (settingsUsername) settingsUsername.textContent = `@${user.username}`;
+    if (settingsUsername) settingsUsername.textContent = user.student_id ? `الرقم الجامعي: ${user.student_id}` : `@${user.username}`;
   } else {
     // Guest
-    if (displayNameEl) displayNameEl.textContent = 'طالب جامعي';
-    if (userMajorEl) userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(state.major)}`;
+    if (displayNameEl) displayNameEl.textContent = i18n[state.language]?.guest_name || 'طالب جامعي';
+    if (userMajorEl) {
+      userMajorEl.innerHTML = '';
+      userMajorEl.style.display = 'none';
+    }
     if (logoutMiniBtn) logoutMiniBtn.style.display = 'none';
 
-    if (navAuthLabel) navAuthLabel.textContent = 'تسجيل الدخول';
+    if (navAuthLabel) navAuthLabel.textContent = i18n[state.language]?.login_btn || 'تسجيل الدخول';
     if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-lock';
 
-    if (settingsName) settingsName.textContent = 'طالب جامعي';
+    if (settingsName) settingsName.textContent = i18n[state.language]?.guest_name || 'طالب جامعي';
     if (settingsUsername) settingsUsername.textContent = '@student';
   }
 }
@@ -1079,9 +1260,12 @@ async function saveSettings() {
     }
   }
 
-  // Update sidebar major display
+  // Update sidebar major display only if user is logged in
   const userMajorEl = document.getElementById('user-display-major');
-  if (userMajorEl) userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(major)}`;
+  if (userMajorEl && state.currentUser) {
+    userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(major)}`;
+    userMajorEl.style.display = '';
+  }
 
   closeModal('settings-modal');
   showToast(state.language === 'ar' ? 'تم حفظ وتحديث التخصص الجامعي بنجاح!' : 'University major saved and updated successfully!', 'success');
