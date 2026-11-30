@@ -41,7 +41,7 @@ run.bat
 ```
 سيفتح السيرفر والمتصفح تلقائياً على الرابط: `http://127.0.0.1:8000`.
 
-### الطريقة الثانية (عبر موجه الأوامر PowerShell أو Terminal):
+### الطريقة الثانية (عبر موجه ال أوامر PowerShell أو Terminal):
 1. افتح المجلد في الطرفية:
    ```bash
    cd c:\Users\moham\Downloads\py\Unimate
