@@ -4,15 +4,23 @@ Modularized: auth.py for JWT/Bcrypt, database.py for SQL (SQLite or Postgres), a
 """
 
 import os
+import re
 import sys
+from pathlib import Path
 from typing import List, Optional, Dict, Any
 
-from fastapi import FastAPI, HTTPException, Header, Depends, UploadFile, File, Body
+from fastapi import FastAPI, HTTPException, Header, Depends, UploadFile, File, Body, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception:
+    pass
 
 # -----------------------------------------------------------------
 # Ensure current directory is in sys.path
@@ -52,6 +60,55 @@ try:
     from auth import create_access_token, decode_access_token, get_password_hash, verify_password
 except ImportError:
     from .auth import create_access_token, decode_access_token, get_password_hash, verify_password
+
+from assistant import IntegratedAssistant
+from ocr_pipeline import IMAGE_EXTENSIONS, PDF_EXTENSIONS, OCRError
+from rag_system import RAGError, TEXT_EXTENSIONS
+
+# -----------------------------------------------------------------
+# Integrated OCR + RAG + Context Memory + Stateless Qwen Assistant
+# -----------------------------------------------------------------
+UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+_assistant_instance: Optional[IntegratedAssistant] = None
+
+
+def get_integrated_assistant() -> IntegratedAssistant:
+    global _assistant_instance
+    if _assistant_instance is not None:
+        return _assistant_instance
+
+    api_key = (
+        os.environ.get("QWEN_API_KEY")
+        or os.environ.get("DASHSCOPE_API_KEY")
+        or getattr(ai_model, "API_KEY", "")
+    ).strip()
+    base_url = (
+        os.environ.get("QWEN_BASE_URL")
+        or os.environ.get("DASHSCOPE_BASE_URL")
+        or getattr(ai_model, "BASE_URL", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
+    ).strip()
+    chat_model = (
+        os.environ.get("QWEN_MODEL")
+        or os.environ.get("CHAT_MODEL")
+        or "qwen-plus"
+    ).strip()
+    fallback_model = (
+        os.environ.get("FALLBACK_MODEL")
+        or os.environ.get("AI_MODEL")
+        or "qwen-vl-plus"
+    ).strip()
+
+    _assistant_instance = IntegratedAssistant.from_env(
+        persist_dir=os.environ.get("RAG_PERSIST_DIR") or os.path.join(BASE_DIR, "rag_store"),
+        session_dir=os.environ.get("SESSION_STORAGE_DIR") or os.path.join(BASE_DIR, "sessions"),
+        api_key=api_key,
+        base_url=base_url,
+        model=chat_model,
+        fallback_model=fallback_model,
+    )
+    return _assistant_instance
 
 # Prerequisite classifier is embedded directly below (no external prereq_model import needed)
 
@@ -103,14 +160,14 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
 # Request models
 # -----------------------------------------------------------------
 class RegisterRequest(BaseModel):
-    username: str
+    student_id: str
     full_name: str
     password: str
-    major: Optional[str] = "علوم الحاسب وتقنية المعلومات"
+    major: Optional[str] = "الذكاء الاصطناعي"
     email: Optional[str] = None
 
 class LoginRequest(BaseModel):
-    username: str
+    student_id: str
     password: str
 
 class UpdateMajorRequest(BaseModel):
@@ -121,6 +178,24 @@ class ChatRequest(BaseModel):
     history: Optional[List[Dict[str, Any]]] = []
     major: Optional[str] = "علوم الحاسب وتقنية المعلومات"
     language: Optional[str] = "ar"
+    session_id: Optional[str] = "default"
+    use_rag: Optional[bool] = True
+    top_k: Optional[int] = 5
+    source_filter: Optional[str] = None
+
+class RagQueryRequest(BaseModel):
+    query: str
+    top_k: int = 5
+    min_score: Optional[float] = None
+    modality_filter: Optional[str] = None
+
+class RagIngestTextRequest(BaseModel):
+    text: str
+    source: Optional[str] = "manual_input.txt"
+    modality: Optional[str] = "text_document"
+
+class SessionResetRequest(BaseModel):
+    session_id: str = "default"
 
 class GpaCourse(BaseModel):
     name: Optional[str] = "مادة"
@@ -143,28 +218,51 @@ class PrereqRequest(BaseModel):
 # -----------------------------------------------------------------
 @app.post("/api/auth/register")
 async def register(data: RegisterRequest):
-    # Basic validation
-    if not data.username or not data.password or not data.full_name:
+    student_id = (data.student_id or "").strip()
+    full_name = re.sub(r"\s+", " ", (data.full_name or "").strip())
+    password = (data.password or "").strip()
+    major = (data.major or "الذكاء الاصطناعي").strip()
+
+    if not student_id or not password or not full_name:
         raise HTTPException(status_code=400, detail="يرجى ملء جميع الحقول المطلوبة")
-    if len(data.password) < 4:
+    if not re.fullmatch(r"\d{7}", student_id):
+        raise HTTPException(status_code=400, detail="الرقم الجامعي يجب أن يتكون من 7 أرقام فقط")
+    if len(full_name) > 30:
+        raise HTTPException(status_code=400, detail="الاسم الثلاثي يجب ألا يتجاوز 30 حرفاً")
+    if not re.fullmatch(r"[\u0621-\u064A\u0671-\u06D3a-zA-Z\s]+", full_name):
+        raise HTTPException(status_code=400, detail="الاسم يجب أن يحتوي على حروف فقط بدون أرقام أو رموز")
+    name_parts = full_name.split(" ")
+    if len(name_parts) != 3:
+        raise HTTPException(status_code=400, detail="يرجى إدخال الاسم الثلاثي (الاسم الأول واسم الأب واسم العائلة)")
+    if major != "الذكاء الاصطناعي":
+        raise HTTPException(status_code=400, detail="التخصص المتاح حالياً هو الذكاء الاصطناعي فقط")
+    if len(password) < 4:
         raise HTTPException(status_code=400, detail="كلمة المرور يجب أن تكون 4 أحرف أو أرقام على الأقل")
+
+    fname, sname, lname = name_parts[0], name_parts[1], name_parts[2]
     try:
         user_info = database.register_user(
-            username=data.username.strip(),
-            full_name=data.full_name.strip(),
-            password=data.password.strip(),
-            major=data.major.strip() if data.major else "علوم الحاسب وتقنية المعلومات",
+            student_id=student_id,
+            fname=fname,
+            sname=sname,
+            lname=lname,
+            password=password,
+            major=major,
             email=data.email.strip() if data.email else None,
         )
-        access_token = create_access_token({"sub": user_info["user_id"], "username": data.username})
+        access_token = create_access_token({"sub": user_info["user_id"], "student_id": student_id, "username": student_id})
         return {
             "success": True,
             "message": "تم إنشاء الحساب بنجاح",
             "token": access_token,
             "user": {
                 "id": user_info["user_id"],
-                "username": data.username,
-                "full_name": data.full_name,
+                "student_id": student_id,
+                "username": student_id,
+                "Fname": fname,
+                "Sname": sname,
+                "Lname": lname,
+                "full_name": user_info["full_name"],
                 "major": user_info["major"],
                 "email": user_info["email"],
             },
@@ -176,10 +274,14 @@ async def register(data: RegisterRequest):
 
 @app.post("/api/auth/login")
 async def login(data: LoginRequest):
-    user = database.login_user(data.username.strip(), data.password.strip())
+    student_id = (data.student_id or "").strip()
+    password = (data.password or "").strip()
+    if not re.fullmatch(r"\d{7}", student_id):
+        raise HTTPException(status_code=400, detail="الرقم الجامعي يجب أن يتكون من 7 أرقام فقط")
+    user = database.login_user(student_id, password)
     if not user:
-        raise HTTPException(status_code=401, detail="اسم المستخدم أو كلمة المرور غير صحيحة")
-    token = create_access_token({"sub": user["id"], "username": user["username"]})
+        raise HTTPException(status_code=401, detail="الرقم الجامعي أو كلمة المرور غير صحيحة")
+    token = create_access_token({"sub": user["id"], "student_id": user["student_id"], "username": user["username"]})
     return {
         "success": True,
         "message": "تم تسجيل الدخول بنجاح",
@@ -205,19 +307,79 @@ async def logout():
     return {"success": True, "message": "تم تسجيل الخروج بنجاح"}
 
 # -----------------------------------------------------------------
-# AI Chat endpoint (uses ai_model.get_ai_response)
+# AI Chat endpoint (Integrated OCR + RAG + Context Memory + Qwen)
 # -----------------------------------------------------------------
 @app.post("/api/chat")
 async def chat_endpoint(data: ChatRequest):
     query = data.message.strip()
     if not query:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
-    reply = ai_model.get_ai_response(
-        prompt=query,
-        major=data.major or "عام",
-        language=data.language or "ar",
+
+    major = data.major or "عام"
+    language = data.language or "ar"
+    session_id = (data.session_id or "default").strip() or "default"
+    use_rag = True if data.use_rag is None else bool(data.use_rag)
+    top_k = max(1, min(int(data.top_k or 5), 20))
+
+    system_extra = (
+        f"Student's university major: '{major}'. "
+        f"Preferred response language: {'Arabic' if language == 'ar' else 'English'} "
+        "(or match the user's message language when clearer)."
     )
-    return {"reply": reply, "major": data.major}
+
+    try:
+        assistant = get_integrated_assistant()
+        result = assistant.ask(
+            query,
+            session_id=session_id,
+            top_k=top_k,
+            use_rag=use_rag,
+            system_extra=system_extra,
+            history=data.history or [],
+            source_filter=data.source_filter,
+        )
+        return {
+            "reply": result.answer,
+            "major": major,
+            "session_id": result.session_id,
+            "model": result.model,
+            "citations": result.citations,
+            "retrieved_count": len(result.retrieved_chunks),
+        }
+    except Exception as exc:
+        print(f"[UNIMATE RAG+CHAT WARNING] Falling back to legacy ai_model: {exc}")
+        reply = ai_model.get_ai_response(
+            prompt=query,
+            major=major,
+            language=language,
+        )
+        return {
+            "reply": reply,
+            "major": major,
+            "session_id": session_id,
+            "citations": [],
+            "retrieved_count": 0,
+        }
+
+
+@app.post("/api/chat/reset")
+async def reset_chat_session(data: SessionResetRequest):
+    assistant = get_integrated_assistant()
+    assistant.reset_session(data.session_id)
+    return {"success": True, "session_id": data.session_id}
+
+
+@app.get("/api/chat/memory/{session_id}")
+async def get_chat_memory(session_id: str):
+    assistant = get_integrated_assistant()
+    state = assistant.context_manager.get_session(session_id)
+    return {
+        "session_id": state.session_id,
+        "rolling_summary": state.rolling_summary,
+        "recent_messages_count": len(state.recent_messages),
+        "total_messages_seen": state.total_messages_seen,
+        "updated_at": state.updated_at,
+    }
 
 # -----------------------------------------------------------------
 # Local BERT Prerequisite Timing Classifier (ML)
@@ -390,26 +552,281 @@ async def calculate_gpa(data: GpaRequest):
     }
 
 # -----------------------------------------------------------------
-# Document upload, flashcards, quiz (unchanged)
+# Document upload, OCR extraction, and RAG indexing
 # -----------------------------------------------------------------
+def _safe_upload_path(filename: str) -> Path:
+    base_name = Path(filename or "uploaded_file").name
+    sanitized = re.sub(r"[^a-zA-Z0-9._\-\u0600-\u06FF]+", "_", base_name).strip("._")
+    if not sanitized:
+        sanitized = "uploaded_file.bin"
+    return Path(UPLOAD_DIR) / sanitized
+
+
+def _extract_native_pdf_preview(pdf_path: Path) -> str:
+    try:
+        import fitz
+    except ImportError:
+        return ""
+    parts: list[str] = []
+    doc = fitz.open(pdf_path)
+    try:
+        for idx in range(len(doc)):
+            txt = (doc.load_page(idx).get_text("text") or "").strip()
+            if txt:
+                parts.append(f"[Page {idx + 1}]\n{txt}")
+    finally:
+        doc.close()
+    return "\n\n".join(parts).strip()
+
+
+def _process_uploaded_file(
+    saved_path: Path,
+    *,
+    force_ocr: bool = False,
+    index_rag: bool = True,
+) -> Dict[str, Any]:
+    assistant = get_integrated_assistant()
+    ext = saved_path.suffix.lower()
+    extracted_text = ""
+    ocr_records_dicts: list[dict[str, Any]] = []
+    chunks_indexed = 0
+    ocr_used = False
+    ocr_engine = "none"
+    warnings: list[str] = []
+
+    if ext in TEXT_EXTENSIONS:
+        try:
+            extracted_text = saved_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            extracted_text = saved_path.read_text(encoding="utf-8", errors="replace")
+        ocr_engine = "text"
+        if index_rag and extracted_text.strip():
+            chunks_indexed = assistant.rag_engine.ingest_text(
+                extracted_text,
+                source=str(saved_path),
+                modality="text_document",
+                extra_metadata={"file_extension": ext},
+            )
+    elif ext in IMAGE_EXTENSIONS:
+        ocr_used = True
+        try:
+            records = assistant.ocr_processor.process_image(saved_path)
+            ocr_records_dicts = [r.to_dict() for r in records]
+            extracted_text = "\n\n".join(
+                r.extracted_text for r in records if r.extracted_text.strip()
+            ).strip()
+            if records:
+                ocr_engine = str(records[0].metadata.get("ocr_engine", "ocr"))
+            if index_rag and records:
+                chunks_indexed = assistant.rag_engine.ingest_ocr_records(records)
+        except OCRError as exc:
+            warnings.append(str(exc))
+            ocr_engine = "unavailable"
+    elif ext in PDF_EXTENSIONS:
+        native_pages: list[tuple[int, str]] = []
+        native_text = ""
+        if not force_ocr:
+            try:
+                import fitz
+                doc = fitz.open(saved_path)
+                try:
+                    if getattr(doc, "is_encrypted", False) and not doc.authenticate(""):
+                        warnings.append(f"PDF '{saved_path.name}' is encrypted and cannot be read.")
+                    else:
+                        for idx in range(len(doc)):
+                            txt = (doc.load_page(idx).get_text("text") or "").strip()
+                            if txt:
+                                native_pages.append((idx + 1, txt))
+                finally:
+                    doc.close()
+                native_text = "\n\n".join(
+                    f"[Page {page_no}]\n{txt}" for page_no, txt in native_pages
+                ).strip()
+            except Exception as exc:
+                warnings.append(f"Native PDF extraction note: {exc}")
+
+        ocr_records = []
+        ocr_text = ""
+        try:
+            ocr_records = assistant.ocr_processor.process_pdf(saved_path, force_ocr=force_ocr)
+            if ocr_records:
+                ocr_used = True
+                ocr_records_dicts = [r.to_dict() for r in ocr_records]
+                ocr_text = "\n\n".join(
+                    f"[OCR Page {r.page_or_frame}]\n{r.extracted_text}"
+                    for r in ocr_records
+                    if r.extracted_text.strip()
+                ).strip()
+                ocr_engine = str(ocr_records[0].metadata.get("ocr_engine", "ocr"))
+        except OCRError as exc:
+            warnings.append(str(exc))
+            ocr_engine = "native_pdf" if native_text else "unavailable"
+
+        if not ocr_used and native_text:
+            ocr_engine = "native_pdf"
+
+        extracted_text = "\n\n".join(part for part in (native_text, ocr_text) if part).strip()
+
+        if index_rag:
+            try:
+                for page_no, page_txt in native_pages:
+                    chunks_indexed += assistant.rag_engine.ingest_text(
+                        page_txt,
+                        source=str(saved_path),
+                        modality="pdf_text",
+                        page_or_frame=page_no,
+                        extra_metadata={"file_extension": ".pdf"},
+                    )
+                if ocr_records:
+                    chunks_indexed += assistant.rag_engine.ingest_ocr_records(ocr_records)
+            except Exception as exc:
+                warnings.append(str(exc))
+    else:
+        warnings.append(f"Unsupported file type '{ext}' for automatic OCR/RAG indexing.")
+
+    return {
+        "extracted_text": extracted_text,
+        "chunks_indexed": chunks_indexed,
+        "ocr_records": ocr_records_dicts,
+        "ocr_used": ocr_used,
+        "ocr_engine": ocr_engine,
+        "vector_backend": assistant.rag_engine.vector_backend_name,
+        "warnings": warnings,
+    }
+
+
 @app.post("/api/upload")
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(
+    file: UploadFile = File(...),
+    force_ocr: bool = False,
+    index_rag: bool = True,
+):
     try:
         content = await file.read()
-        filename = file.filename.lower()
-        text_content = ""
-        if filename.endswith((".txt", ".md", ".csv", ".py")):
-            text_content = content.decode("utf-8", errors="ignore")
-        else:
-            text_content = f"تم استلام الملف ({file.filename}) بحجم {round(len(content)/1024, 1)} كيلوبايت بنجاح."
+        saved_path = _safe_upload_path(file.filename or "uploaded_file")
+        saved_path.write_bytes(content)
+
+        processed = _process_uploaded_file(
+            saved_path,
+            force_ocr=force_ocr,
+            index_rag=index_rag,
+        )
+        extracted_text = processed["extracted_text"]
+        if not extracted_text:
+            extracted_text = (
+                f"تم استلام الملف ({file.filename}) بحجم {round(len(content)/1024, 1)} كيلوبايت."
+            )
+            if processed["warnings"]:
+                extracted_text += "\n" + "\n".join(processed["warnings"])
+
+        preview = extracted_text[:1500] if len(extracted_text) > 1500 else extracted_text
         return {
             "success": True,
             "filename": file.filename,
+            "stored_path": str(saved_path),
             "size": len(content),
-            "preview": text_content[:1000] if len(text_content) > 1000 else text_content,
+            "preview": preview,
+            "extracted_chars": len(processed["extracted_text"]),
+            "chunks_indexed": processed["chunks_indexed"],
+            "ocr_records": len(processed["ocr_records"]),
+            "ocr_used": processed["ocr_used"],
+            "ocr_engine": processed["ocr_engine"],
+            "vector_backend": processed["vector_backend"],
+            "warnings": processed["warnings"],
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ocr/extract")
+async def ocr_extract_endpoint(
+    file: UploadFile = File(...),
+    force_ocr: bool = Form(False),
+    index_rag: bool = Form(True),
+):
+    content = await file.read()
+    saved_path = _safe_upload_path(file.filename or "ocr_input.png")
+    saved_path.write_bytes(content)
+
+    ext = saved_path.suffix.lower()
+    if ext not in (IMAGE_EXTENSIONS | PDF_EXTENSIONS):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported extension '{ext}'. Supported: {sorted(IMAGE_EXTENSIONS | PDF_EXTENSIONS)}",
+        )
+
+    processed = _process_uploaded_file(saved_path, force_ocr=force_ocr, index_rag=index_rag)
+    return {
+        "success": True,
+        "filename": file.filename,
+        "ocr_engine": processed["ocr_engine"],
+        "chunks_indexed": processed["chunks_indexed"],
+        "records": processed["ocr_records"],
+        "extracted_text": processed["extracted_text"],
+        "warnings": processed["warnings"],
+    }
+
+
+@app.post("/api/rag/ingest")
+async def rag_ingest_text(data: RagIngestTextRequest):
+    if not data.text.strip():
+        raise HTTPException(status_code=400, detail="Text cannot be empty")
+    assistant = get_integrated_assistant()
+    chunks = assistant.rag_engine.ingest_text(
+        data.text,
+        source=data.source or "manual_input.txt",
+        modality=data.modality or "text_document",
+    )
+    return {
+        "success": True,
+        "source": data.source,
+        "chunks_indexed": chunks,
+        "total_indexed_chunks": assistant.rag_engine.vector_store.count(),
+        "vector_backend": assistant.rag_engine.vector_backend_name,
+    }
+
+
+@app.post("/api/rag/query")
+async def rag_query_endpoint(data: RagQueryRequest):
+    if not data.query.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+    assistant = get_integrated_assistant()
+    results = assistant.rag_engine.retrieve(
+        data.query,
+        top_k=max(1, min(data.top_k, 20)),
+        min_score=data.min_score,
+        modality_filter=data.modality_filter,
+    )
+    return {
+        "query": data.query,
+        "count": len(results),
+        "vector_backend": assistant.rag_engine.vector_backend_name,
+        "results": [
+            {
+                "chunk_id": r.chunk_id,
+                "source": Path(r.source).name,
+                "modality": r.modality,
+                "page_or_frame": r.page_or_frame,
+                "chunk_index": r.chunk_index,
+                "score": round(r.score, 4),
+                "citation": r.format_citation(),
+                "text": r.text,
+            }
+            for r in results
+        ],
+    }
+
+
+@app.get("/api/rag/stats")
+async def rag_stats_endpoint():
+    assistant = get_integrated_assistant()
+    return {
+        "indexed_chunks": assistant.rag_engine.vector_store.count(),
+        "vector_backend": assistant.rag_engine.vector_backend_name,
+        "ocr_engine": assistant.ocr_processor.active_engine_name(),
+        "rag_persist_dir": str(assistant.rag_engine.persist_dir),
+        "sessions_dir": str(assistant.context_manager.config.storage_dir),
+    }
 
 @app.post("/api/flashcards/generate")
 async def generate_flashcards(data: Dict[str, Any] = Body(...)):
@@ -499,7 +916,23 @@ async def serve_index():
 @app.get("/api/health")
 async def health_check():
     db_status = "PostgreSQL" if os.environ.get("DATABASE_URL") else "SQLite"
-    return {"status": "ok", "app": "UNIMATE", "version": "2.0.0", "database": db_status}
+    rag_info: Dict[str, Any] = {}
+    try:
+        assistant = get_integrated_assistant()
+        rag_info = {
+            "rag_chunks": assistant.rag_engine.vector_store.count(),
+            "vector_backend": assistant.rag_engine.vector_backend_name,
+            "ocr_engine": assistant.ocr_processor.active_engine_name(),
+        }
+    except Exception as exc:
+        rag_info = {"rag_error": str(exc)}
+    return {
+        "status": "ok",
+        "app": "UNIMATE",
+        "version": "2.1.0",
+        "database": db_status,
+        **rag_info,
+    }
 
 # -----------------------------------------------------------------
 # Run server when executed directly (local dev only)
