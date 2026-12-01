@@ -69,7 +69,7 @@ class UnimateAI:
             )
 
         system_instruction = (
-            f"You are UNIMATE, a smart, friendly, and highly knowledgeable university academic assistant. "
+            f"You are Dalil, a smart, friendly, and highly knowledgeable university academic assistant. "
             f"The student's major or field of interest is: '{major}'. "
             f"Respond clearly, accurately, and helpfully using clean Markdown formatting. "
             f"Language to use: {'Arabic' if language == 'ar' else 'English'} (or the language the user writes in). "
@@ -122,7 +122,7 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8")
 
     print(f"==================================================")
-    print(f"🎓 UNIMATE AI Terminal Test")
+    print(f"🎓 Dalil AI Terminal Test")
     print(f"Model: {PRIMARY_MODEL} (Fallback: {FALLBACK_MODEL})")
     print(f"API Key: {'[Configured]' if API_KEY else '[Missing]'}")
     print(f"Write your prompt or 'exit' to quit.")
@@ -135,6 +135,6 @@ if __name__ == "__main__":
             break
         if not msg or msg.lower() in ("exit", "quit"):
             break
-        print("\nUNIMATE يفكر...", end="\r", flush=True)
+        print("\nDalil يفكر...", end="\r", flush=True)
         reply = get_ai_response(msg)
-        print(f"UNIMATE:\n{reply}\n")
+        print(f"Dalil:\n{reply}\n")
