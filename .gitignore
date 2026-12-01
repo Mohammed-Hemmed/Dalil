@@ -9,7 +9,7 @@
 *.db-shm
 *.sqlite
 *.sqlite3
-unimate.db
+Dalil.db
 
 # Runtime / User Sessions & Uploads
 sessions/

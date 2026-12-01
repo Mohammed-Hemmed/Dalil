@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-UNIMATE Local Prerequisite Timing Classifier
+Dalil Local Prerequisite Timing Classifier
 Loads the fine-tuned BERT-tiny model from ML.
 """
 

@@ -1,5 +1,5 @@
 """
-UNIMATE - Smart University Assistant Backend (FastAPI)
+Dalil - Smart University Assistant Backend (FastAPI)
 Modularized: auth.py for JWT/Bcrypt, database.py for SQL (SQLite or Postgres), ai_model.py for AI.
 """
 
@@ -39,10 +39,10 @@ except ImportError:
 
 try:
     import ai_model
-    print("[UNIMATE] Successfully loaded AI model from ai_model.py")
+    print("[Dalil] Successfully loaded AI model from ai_model.py")
 except Exception as err:
-    print(f"[UNIMATE WARNING] Failed to import ai_model: {err}")
-    class MockUnimateAI:
+    print(f"[Dalil WARNING] Failed to import ai_model: {err}")
+    class MockDalilAI:
         def predict(self, prompt: str, major: str = "عام", language: str = "ar") -> str:
             return (
                 f"### 🎓 مرحباً بك في Dalil ({major})\n\n"
@@ -50,10 +50,10 @@ except Exception as err:
                 f"> *تنبيه:* تعذر تشغيل الموديل، السبب: `{err}`"
             )
     class MockAIModule:
-        UnimateAI = MockUnimateAI
+        DalilAI = MockDalilAI
         @staticmethod
         def get_ai_response(prompt: str, major: str = "عام", language: str = "ar") -> str:
-            return MockUnimateAI().predict(prompt, major, language)
+            return MockDalilAI().predict(prompt, major, language)
     ai_model = MockAIModule()
 
 try:
@@ -363,7 +363,7 @@ async def chat_endpoint(data: ChatRequest):
             "memory_updates": result.memory_updates,
         }
     except Exception as exc:
-        print(f"[UNIMATE RAG+CHAT WARNING] Falling back to legacy ai_model: {exc}")
+        print(f"[Dalil RAG+CHAT WARNING] Falling back to legacy ai_model: {exc}")
         reply = ai_model.get_ai_response(
             prompt=query,
             major=major,

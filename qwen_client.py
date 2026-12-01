@@ -88,7 +88,7 @@ class QwenConfig:
     ) -> QwenConfig:
         """Load configuration from environment variables with optional overrides.
 
-        Supports both ``QWEN_*`` variables and UNIMATE's existing ``DASHSCOPE_*`` /
+        Supports both ``QWEN_*`` variables and Dalil's existing ``DASHSCOPE_*`` /
         ``AI_MODEL`` variables.
         """
         resolved_key = (

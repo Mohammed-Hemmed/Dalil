@@ -57,7 +57,7 @@ def _call_chat_completions(model: str, system_instruction: str, prompt: str, tim
     return ""
 
 
-class UnimateAI:
+class DalilAI:
     def __init__(self, model_name: str = PRIMARY_MODEL):
         self.model_name = model_name
 
@@ -84,7 +84,7 @@ class UnimateAI:
         except urllib.error.HTTPError as err:
             err_body = err.read().decode("utf-8", errors="replace")
             err_msg = f"HTTP {err.code}: {err_body}"
-            print(f"[UNIMATE AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
+            print(f"[Dalil AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
             if FALLBACK_MODEL and FALLBACK_MODEL != self.model_name:
                 try:
                     print(f"[Dalil AI] Falling back to backup model '{FALLBACK_MODEL}'...")
@@ -111,7 +111,7 @@ class UnimateAI:
 
 # Global helper function called by server.py:
 # server.py calls: ai_model.get_ai_response(prompt=query, major=data.major, language=data.language)
-_engine = UnimateAI()
+_engine = DalilAI()
 
 def get_ai_response(prompt: str, major: str = "عام", language: str = "ar") -> str:
     return _engine.predict(prompt=prompt, major=major, language=language)

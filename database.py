@@ -9,7 +9,7 @@ except ImportError:
     from .auth import get_password_hash, verify_password
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "unimate.db")
+DB_PATH = os.path.join(BASE_DIR, "Dalil.db")
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
 

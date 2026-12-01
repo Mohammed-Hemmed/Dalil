@@ -1,5 +1,5 @@
 """
-UNIMATE - Modern Authentication Utilities
+Dalil - Modern Authentication Utilities
 Supports:
 * Bcrypt (via passlib) with built-in hashlib fallback
 * JWT (via python-jose) with built-in HMAC-SHA256 fallback
@@ -18,7 +18,7 @@ from typing import Optional, Dict, Any
 # -------------------------------------------------
 # Configuration
 # -------------------------------------------------
-SECRET_KEY = os.getenv("JWT_SECRET", "unimate-modern-super-secret-key-2025")
+SECRET_KEY = os.getenv("JWT_SECRET", "Dalil-modern-super-secret-key-2025")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
@@ -45,7 +45,7 @@ def get_password_hash(password: str) -> str:
             return pwd_context.hash(password)
         except Exception:
             pass
-    salt = "unimate_modern_salt_"
+    salt = "Dalil_modern_salt_"
     return "sha256$" + hashlib.sha256((salt + password).encode("utf-8")).hexdigest()
 
 
@@ -54,7 +54,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     if not hashed_password:
         return False
     if hashed_password.startswith("sha256$"):
-        salt = "unimate_modern_salt_"
+        salt = "Dalil_modern_salt_"
         expected = "sha256$" + hashlib.sha256((salt + plain_password).encode("utf-8")).hexdigest()
         return hmac.compare_digest(expected, hashed_password)
     if HAS_PASSLIB:
@@ -63,7 +63,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         except Exception:
             pass
     # Legacy un-prefixed sha256 check
-    salt_legacy = "unimate_salt_2025"
+    salt_legacy = "Dalil_salt_2025"
     legacy_hash = hashlib.sha256((plain_password + salt_legacy).encode("utf-8")).hexdigest()
     return hmac.compare_digest(legacy_hash, hashed_password)
 
