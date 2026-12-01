@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-UNIMATE AI Model Engine
+Dalil AI Model Engine
 Connects the web platform (server.py) to Alibaba Cloud Model Studio (Qwen VL OCR).
 """
 
@@ -69,7 +69,7 @@ class UnimateAI:
             )
 
         system_instruction = (
-            f"You are UNIMATE, a smart, friendly, and highly knowledgeable university academic assistant. "
+            f"You are Dalil, a smart, friendly, and highly knowledgeable university academic assistant. "
             f"The student's major or field of interest is: '{major}'. "
             f"Respond clearly, accurately, and helpfully using clean Markdown formatting. "
             f"Language to use: {'Arabic' if language == 'ar' else 'English'} (or the language the user writes in). "
@@ -87,24 +87,24 @@ class UnimateAI:
             print(f"[UNIMATE AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
             if FALLBACK_MODEL and FALLBACK_MODEL != self.model_name:
                 try:
-                    print(f"[UNIMATE AI] Falling back to backup model '{FALLBACK_MODEL}'...")
+                    print(f"[Dalil AI] Falling back to backup model '{FALLBACK_MODEL}'...")
                     text = _call_chat_completions(FALLBACK_MODEL, system_instruction, prompt)
                     if text:
                         return text
                 except Exception as fallback_err:
-                    print(f"[UNIMATE AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
+                    print(f"[Dalil AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
             return f"⚠️ حدث خطأ أثناء الاتصال بالموديل: {err_msg}"
         except Exception as err:
             err_msg = str(err)
-            print(f"[UNIMATE AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
+            print(f"[Dalil AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
             if FALLBACK_MODEL and FALLBACK_MODEL != self.model_name:
                 try:
-                    print(f"[UNIMATE AI] Falling back to backup model '{FALLBACK_MODEL}'...")
+                    print(f"[Dalil AI] Falling back to backup model '{FALLBACK_MODEL}'...")
                     text = _call_chat_completions(FALLBACK_MODEL, system_instruction, prompt)
                     if text:
                         return text
                 except Exception as fallback_err:
-                    print(f"[UNIMATE AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
+                    print(f"[Dalil AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
             return f"⚠️ حدث خطأ أثناء الاتصال بالموديل: {err_msg}"
 
         return "لم يتم استلام رد من الموديل."
@@ -122,7 +122,7 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8")
 
     print(f"==================================================")
-    print(f"🎓 UNIMATE AI Terminal Test")
+    print(f"🎓 Dalil AI Terminal Test")
     print(f"Model: {PRIMARY_MODEL} (Fallback: {FALLBACK_MODEL})")
     print(f"API Key: {'[Configured]' if API_KEY else '[Missing]'}")
     print(f"Write your prompt or 'exit' to quit.")
@@ -135,6 +135,6 @@ if __name__ == "__main__":
             break
         if not msg or msg.lower() in ("exit", "quit"):
             break
-        print("\nUNIMATE يفكر...", end="\r", flush=True)
+        print("\nDalil يفكر...", end="\r", flush=True)
         reply = get_ai_response(msg)
-        print(f"UNIMATE:\n{reply}\n")
+        print(f"Dalil:\n{reply}\n")
