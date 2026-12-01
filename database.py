@@ -1,9 +1,3 @@
-"""
-UNIMATE - Database Management Module (SQL support)
-Provides SQLite for local dev and PostgreSQL / MySQL for Render via DATABASE_URL.
-All password handling uses Bcrypt with salted SHA-256 fallback via auth.py.
-"""
-
 import os
 import sqlite3
 from typing import Optional, Dict, Any
@@ -53,15 +47,13 @@ def init_db():
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS users (
                     id SERIAL PRIMARY KEY,
-                    student_id VARCHAR(7) UNIQUE,
-                    username VARCHAR(100) UNIQUE NOT NULL,
+                    student_id VARCHAR(7) UNIQUE NOT NULL,
                     full_name VARCHAR(150) NOT NULL,
                     "Fname" VARCHAR(30),
                     "Sname" VARCHAR(30),
                     "Lname" VARCHAR(30),
                     password_hash VARCHAR(255) NOT NULL,
                     major VARCHAR(150) NOT NULL DEFAULT 'الذكاء الاصطناعي',
-                    email VARCHAR(150),
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
             """)
@@ -78,15 +70,13 @@ def init_db():
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    student_id TEXT UNIQUE,
-                    username TEXT UNIQUE NOT NULL,
+                    student_id TEXT UNIQUE NOT NULL,
                     full_name TEXT NOT NULL,
                     Fname TEXT,
                     Sname TEXT,
                     Lname TEXT,
                     password_hash TEXT NOT NULL,
                     major TEXT NOT NULL DEFAULT 'الذكاء الاصطناعي',
-                    email TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
             """)
@@ -98,27 +88,19 @@ def init_db():
                     cur.execute(f"ALTER TABLE users ADD COLUMN {col_name} TEXT;")
             cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_id ON users(student_id);")
 
-        # Seed default student demo account if missing or backfill its student_id
-        cur.execute(f"SELECT id, student_id FROM users WHERE LOWER(username) = {param}", ("student",))
-        demo_row = cur.fetchone()
-        if not demo_row:
+        # Seed default student demo account if missing
+        cur.execute(f"SELECT id FROM users WHERE student_id = {param}", ("0000000",))
+        if not cur.fetchone():
             default_pwd = get_password_hash("123456")
             if db_type == "postgres":
                 cur.execute(
-                    f'INSERT INTO users (student_id, username, full_name, "Fname", "Sname", "Lname", password_hash, major, email) VALUES ({param}, {param}, {param}, {param}, {param}, {param}, {param}, {param}, {param})',
-                    ("0000000", "student", "طالب جامعي تجريبي", "طالب", "جامعي", "تجريبي", default_pwd, "الذكاء الاصطناعي", "student@university.edu.sa")
+                    f'INSERT INTO users (student_id, full_name, "Fname", "Sname", "Lname", password_hash, major) VALUES ({param}, {param}, {param}, {param}, {param}, {param}, {param})',
+                    ("0000000", "طالب جامعي تجريبي", "طالب", "جامعي", "تجريبي", default_pwd, "الذكاء الاصطناعي")
                 )
             else:
                 cur.execute(
-                    f"INSERT INTO users (student_id, username, full_name, Fname, Sname, Lname, password_hash, major, email) VALUES ({param}, {param}, {param}, {param}, {param}, {param}, {param}, {param}, {param})",
-                    ("0000000", "student", "طالب جامعي تجريبي", "طالب", "جامعي", "تجريبي", default_pwd, "الذكاء الاصطناعي", "student@university.edu.sa")
-                )
-        elif not demo_row["student_id"]:
-            cur.execute(f"SELECT id FROM users WHERE student_id = {param}", ("0000000",))
-            if not cur.fetchone():
-                cur.execute(
-                    f"UPDATE users SET student_id = {param} WHERE id = {param}",
-                    ("0000000", demo_row["id"])
+                    f"INSERT INTO users (student_id, full_name, Fname, Sname, Lname, password_hash, major) VALUES ({param}, {param}, {param}, {param}, {param}, {param}, {param})",
+                    ("0000000", "طالب جامعي تجريبي", "طالب", "جامعي", "تجريبي", default_pwd, "الذكاء الاصطناعي")
                 )
         conn.commit()
     finally:
@@ -126,7 +108,7 @@ def init_db():
 
 
 def register_user(student_id: str, fname: str, sname: str, lname: str,
-                  password: str, major: str, email: Optional[str]) -> Dict[str, Any]:
+                  password: str, major: str) -> Dict[str, Any]:
     """Inserts a new user with unique 7-digit student_id, split triple name, and secure password hash."""
     conn, db_type = get_db_connection()
     param = "%s" if db_type == "postgres" else "?"
@@ -134,8 +116,8 @@ def register_user(student_id: str, fname: str, sname: str, lname: str,
     try:
         cur = conn.cursor()
         cur.execute(
-            f"SELECT id FROM users WHERE TRIM(student_id) = TRIM({param}) OR LOWER(TRIM(username)) = LOWER(TRIM({param}))",
-            (student_id, student_id)
+            f"SELECT id FROM users WHERE TRIM(student_id) = TRIM({param})",
+            (student_id,)
         )
         if cur.fetchone():
             raise ValueError("الرقم الجامعي مسجل مسبقاً")
@@ -144,33 +126,31 @@ def register_user(student_id: str, fname: str, sname: str, lname: str,
         if db_type == "postgres":
             cur.execute(
                 f"""
-                    INSERT INTO users (student_id, username, full_name, "Fname", "Sname", "Lname", password_hash, major, email)
-                    VALUES ({param}, {param}, {param}, {param}, {param}, {param}, {param}, {param}, {param})
+                    INSERT INTO users (student_id, full_name, "Fname", "Sname", "Lname", password_hash, major)
+                    VALUES ({param}, {param}, {param}, {param}, {param}, {param}, {param})
                     RETURNING id;
                 """,
-                (student_id, student_id, full_name, fname, sname, lname, pwd_hash, major, email)
+                (student_id, full_name, fname, sname, lname, pwd_hash, major)
             )
             user_id = cur.fetchone()["id"]
         else:
             cur.execute(
                 f"""
-                    INSERT INTO users (student_id, username, full_name, Fname, Sname, Lname, password_hash, major, email)
-                    VALUES ({param}, {param}, {param}, {param}, {param}, {param}, {param}, {param}, {param});
+                    INSERT INTO users (student_id, full_name, Fname, Sname, Lname, password_hash, major)
+                    VALUES ({param}, {param}, {param}, {param}, {param}, {param}, {param});
                 """,
-                (student_id, student_id, full_name, fname, sname, lname, pwd_hash, major, email)
+                (student_id, full_name, fname, sname, lname, pwd_hash, major)
             )
             user_id = cur.lastrowid
         conn.commit()
         return {
             "user_id": user_id,
             "student_id": student_id,
-            "username": student_id,
             "Fname": fname,
             "Sname": sname,
             "Lname": lname,
             "full_name": full_name,
             "major": major,
-            "email": email,
         }
     except sqlite3.IntegrityError:
         raise ValueError("الرقم الجامعي مسجل مسبقاً")
@@ -191,7 +171,7 @@ def login_user(student_id: str, password: str) -> Optional[Dict[str, Any]]:
         name_cols = '"Fname", "Sname", "Lname"' if db_type == "postgres" else "Fname, Sname, Lname"
         cur.execute(
             f"""
-                SELECT id, student_id, username, full_name, {name_cols}, password_hash, major, email
+                SELECT id, student_id, full_name, {name_cols}, password_hash, major
                 FROM users
                 WHERE TRIM(student_id) = TRIM({param});
             """,
@@ -217,7 +197,7 @@ def get_user_by_id(user_id: int) -> Optional[Dict[str, Any]]:
         cur = conn.cursor()
         name_cols = '"Fname", "Sname", "Lname"' if db_type == "postgres" else "Fname, Sname, Lname"
         cur.execute(
-            f"SELECT id, student_id, username, full_name, {name_cols}, major, email, created_at FROM users WHERE id = {param}",
+            f"SELECT id, student_id, full_name, {name_cols}, major, created_at FROM users WHERE id = {param}",
             (user_id,)
         )
         row = cur.fetchone()
@@ -247,4 +227,3 @@ try:
     init_db()
 except Exception as e:
     print(f"Warning: Database initialization failed on startup: {e}")
-
