@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-UNIMATE AI Model Engine
+Dalil AI Model Engine
 Connects the web platform (server.py) to Alibaba Cloud Model Studio (Qwen VL OCR).
 """
 
@@ -87,24 +87,24 @@ class UnimateAI:
             print(f"[UNIMATE AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
             if FALLBACK_MODEL and FALLBACK_MODEL != self.model_name:
                 try:
-                    print(f"[UNIMATE AI] Falling back to backup model '{FALLBACK_MODEL}'...")
+                    print(f"[Dalil AI] Falling back to backup model '{FALLBACK_MODEL}'...")
                     text = _call_chat_completions(FALLBACK_MODEL, system_instruction, prompt)
                     if text:
                         return text
                 except Exception as fallback_err:
-                    print(f"[UNIMATE AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
+                    print(f"[Dalil AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
             return f"⚠️ حدث خطأ أثناء الاتصال بالموديل: {err_msg}"
         except Exception as err:
             err_msg = str(err)
-            print(f"[UNIMATE AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
+            print(f"[Dalil AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
             if FALLBACK_MODEL and FALLBACK_MODEL != self.model_name:
                 try:
-                    print(f"[UNIMATE AI] Falling back to backup model '{FALLBACK_MODEL}'...")
+                    print(f"[Dalil AI] Falling back to backup model '{FALLBACK_MODEL}'...")
                     text = _call_chat_completions(FALLBACK_MODEL, system_instruction, prompt)
                     if text:
                         return text
                 except Exception as fallback_err:
-                    print(f"[UNIMATE AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
+                    print(f"[Dalil AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
             return f"⚠️ حدث خطأ أثناء الاتصال بالموديل: {err_msg}"
 
         return "لم يتم استلام رد من الموديل."
