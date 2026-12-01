@@ -179,9 +179,22 @@ class ChatRequest(BaseModel):
     major: Optional[str] = "علوم الحاسب وتقنية المعلومات"
     language: Optional[str] = "ar"
     session_id: Optional[str] = "default"
+    memory_namespace: Optional[str] = "default"
     use_rag: Optional[bool] = True
     top_k: Optional[int] = 5
     source_filter: Optional[str] = None
+
+class MemoryUpsertRequest(BaseModel):
+    key: str
+    content: str
+    category: Optional[str] = "fact"
+    namespace: Optional[str] = "default"
+
+class MemoryUpdateRequest(BaseModel):
+    content: Optional[str] = None
+    key: Optional[str] = None
+    category: Optional[str] = None
+    namespace: Optional[str] = "default"
 
 class RagQueryRequest(BaseModel):
     query: str
@@ -318,6 +331,7 @@ async def chat_endpoint(data: ChatRequest):
     major = data.major or "عام"
     language = data.language or "ar"
     session_id = (data.session_id or "default").strip() or "default"
+    memory_namespace = (data.memory_namespace or "default").strip() or "default"
     use_rag = True if data.use_rag is None else bool(data.use_rag)
     top_k = max(1, min(int(data.top_k or 5), 20))
 
@@ -332,6 +346,7 @@ async def chat_endpoint(data: ChatRequest):
         result = assistant.ask(
             query,
             session_id=session_id,
+            memory_namespace=memory_namespace,
             top_k=top_k,
             use_rag=use_rag,
             system_extra=system_extra,
@@ -345,6 +360,7 @@ async def chat_endpoint(data: ChatRequest):
             "model": result.model,
             "citations": result.citations,
             "retrieved_count": len(result.retrieved_chunks),
+            "memory_updates": result.memory_updates,
         }
     except Exception as exc:
         print(f"[UNIMATE RAG+CHAT WARNING] Falling back to legacy ai_model: {exc}")
@@ -380,6 +396,62 @@ async def get_chat_memory(session_id: str):
         "total_messages_seen": state.total_messages_seen,
         "updated_at": state.updated_at,
     }
+
+
+@app.get("/api/memory")
+async def list_persistent_memory(namespace: str = "default"):
+    assistant = get_integrated_assistant()
+    items = assistant.context_manager.memory_store.list_items(namespace)
+    return {
+        "namespace": namespace,
+        "count": len(items),
+        "items": [item.to_dict() for item in items],
+    }
+
+
+@app.post("/api/memory")
+async def upsert_persistent_memory(data: MemoryUpsertRequest):
+    if not data.key.strip() or not data.content.strip():
+        raise HTTPException(status_code=400, detail="Key and content are required")
+    assistant = get_integrated_assistant()
+    item = assistant.context_manager.memory_store.upsert_item(
+        data.namespace or "default",
+        key=data.key,
+        content=data.content,
+        category=data.category or "fact",
+    )
+    return {"success": True, "item": item.to_dict()}
+
+
+@app.put("/api/memory/{memory_id}")
+async def update_persistent_memory(memory_id: str, data: MemoryUpdateRequest):
+    assistant = get_integrated_assistant()
+    updated = assistant.context_manager.memory_store.update_by_id(
+        data.namespace or "default",
+        memory_id,
+        content=data.content,
+        key=data.key,
+        category=data.category,
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Memory item not found")
+    return {"success": True, "item": updated.to_dict()}
+
+
+@app.delete("/api/memory/{memory_id}")
+async def delete_persistent_memory(memory_id: str, namespace: str = "default"):
+    assistant = get_integrated_assistant()
+    deleted = assistant.context_manager.memory_store.delete_item(namespace, memory_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Memory item not found")
+    return {"success": True, "deleted": memory_id}
+
+
+@app.delete("/api/memory")
+async def clear_persistent_memory(namespace: str = "default"):
+    assistant = get_integrated_assistant()
+    assistant.context_manager.memory_store.clear(namespace)
+    return {"success": True, "namespace": namespace}
 
 # -----------------------------------------------------------------
 # Local BERT Prerequisite Timing Classifier (ML)
