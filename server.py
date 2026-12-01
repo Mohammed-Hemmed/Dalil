@@ -45,7 +45,7 @@ except Exception as err:
     class MockUnimateAI:
         def predict(self, prompt: str, major: str = "عام", language: str = "ar") -> str:
             return (
-                f"### 🎓 مرحباً بك في UNIMATE ({major})\n\n"
+                f"### 🎓 مرحباً بك في Dalil ({major})\n\n"
                 f"تم استلام استفسارك: **{prompt}**\n\n"
                 f"> *تنبيه:* تعذر تشغيل الموديل، السبب: `{err}`"
             )
@@ -116,7 +116,7 @@ def get_integrated_assistant() -> IntegratedAssistant:
 # FastAPI app configuration
 # -----------------------------------------------------------------
 app = FastAPI(
-    title="UNIMATE API",
+    title="Dalil API",
     description="Smart University Assistant Backend with SQL Auth & Python AI Engine",
     version="2.0.0",
 )
@@ -983,7 +983,7 @@ async def serve_index():
     if os.path.exists(index_path):
         with open(index_path, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
-    return HTMLResponse("<h1>Unimate is starting up… Please refresh in a moment.</h1>")
+    return HTMLResponse("<h1>Dalil is starting up… Please refresh in a moment.</h1>")
 
 @app.get("/api/health")
 async def health_check():
@@ -1000,7 +1000,7 @@ async def health_check():
         rag_info = {"rag_error": str(exc)}
     return {
         "status": "ok",
-        "app": "UNIMATE",
+        "app": "Dalil",
         "version": "2.1.0",
         "database": db_status,
         **rag_info,
