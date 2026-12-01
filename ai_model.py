@@ -18,7 +18,7 @@ except Exception:
     pass
 
 # Configuration
-DEFAULT_API_KEY = "sk-ws-H.DIYRIMM.hsTV.MEUCIQDSvgzuWrx5RqoOA19XmaKdD4fDYFgsE3cAxZ8bB0RFCQIgFmIXp39dsJPCIAbg8-qP5_TQnyw_P09HiY7mPx22ec0"
+DEFAULT_API_KEY = ""
 DEFAULT_BASE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 
 API_KEY = os.environ.get("DASHSCOPE_API_KEY", DEFAULT_API_KEY).strip()
