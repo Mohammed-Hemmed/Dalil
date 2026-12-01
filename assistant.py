@@ -41,6 +41,7 @@ class AssistantResponse:
     retrieved_chunks: list[RetrievedChunk] = field(default_factory=list)
     citations: list[str] = field(default_factory=list)
     usage: dict[str, int] = field(default_factory=dict)
+    memory_updates: dict[str, Any] = field(default_factory=dict)
 
 
 class IntegratedAssistant:
@@ -142,6 +143,7 @@ class IntegratedAssistant:
         query: str,
         *,
         session_id: str = "default",
+        memory_namespace: str = "default",
         top_k: int = 5,
         min_score: float | None = None,
         temperature: float | None = None,
@@ -172,6 +174,7 @@ class IntegratedAssistant:
             user_query=query,
             retrieved_chunks=retrieved,
             system_extra=system_extra,
+            memory_namespace=memory_namespace,
         )
 
         try:
@@ -197,6 +200,11 @@ class IntegratedAssistant:
             user_query=query,
             assistant_reply=qwen_reply.content,
         )
+        memory_updates = self.context_manager.extract_and_update_memory(
+            namespace=memory_namespace,
+            user_query=query,
+            assistant_reply=qwen_reply.content,
+        )
 
         citations = _deduplicate_preserve_order(
             [chunk.format_citation() for chunk in retrieved]
@@ -208,6 +216,7 @@ class IntegratedAssistant:
             retrieved_chunks=retrieved,
             citations=citations,
             usage=qwen_reply.usage,
+            memory_updates=memory_updates,
         )
 
     def reset_session(self, session_id: str) -> None:
