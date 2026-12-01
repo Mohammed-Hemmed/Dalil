@@ -1,18 +1,30 @@
-# Python
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Database & User Data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+unimate.db
+
+# Runtime / User Sessions & Uploads
+sessions/
+uploads/
+rag_store/
+
+# Python Cache & Virtual Environments
 __pycache__/
 *.py[cod]
 *$py.class
 venv/
 .venv/
+env/
 
-# Runtime data & local stores
-rag_store/
-sessions/
-uploads/
-unimate.db
-*.db-journal
-
-# OS / IDE
+# OS / Editor Files
 .DS_Store
 Thumbs.db
 .vscode/
