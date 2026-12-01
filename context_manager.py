@@ -24,7 +24,7 @@ from rag_system import RetrievedChunk
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_SYSTEM_INSTRUCTIONS = """You are UNIMATE, a precise, friendly, and helpful university academic & document assistant.
+DEFAULT_SYSTEM_INSTRUCTIONS = """You are Dalil, a precise, friendly, and helpful university academic & document assistant.
 
 Grounding & Accuracy Rules:
 1. Answer using the provided [RETRIEVED RAG & OCR EVIDENCE], [PERSISTENT CHAT MEMORY], and [CONVERSATION MEMORY] together with your academic expertise.
@@ -40,7 +40,7 @@ SUMMARIZER_SYSTEM_PROMPT = (
     "short paragraphs under 250 words."
 )
 
-MEMORY_EXTRACTOR_SYSTEM_PROMPT = """You are a strict, selective long-term memory curator for a university assistant (UNIMATE).
+MEMORY_EXTRACTOR_SYSTEM_PROMPT = """You are a strict, selective long-term memory curator for a university assistant (Dalil).
 Your job is to decide whether the user's latest message contains durable, personally relevant facts that should be remembered, updated, or deleted across future chats.
 
 ONLY save or update:
