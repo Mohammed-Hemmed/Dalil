@@ -479,6 +479,7 @@ async function handleSendMessage() {
       major: state.major,
       language: state.language,
       session_id: state.currentChatId || 'default',
+      memory_namespace: getMemoryNamespace(),
       use_rag: true,
       ...(attachedSource ? { source_filter: attachedSource } : {})
     };
@@ -501,6 +502,20 @@ async function handleSendMessage() {
     if (Array.isArray(data.citations) && data.citations.length > 0) {
       const heading = state.language === 'ar' ? '📚 المصادر:' : '📚 Sources:';
       replyText += `\n\n---\n**${heading}**\n` + data.citations.map(c => `- ${c}`).join('\n');
+    }
+
+    if (data.memory_updates) {
+      const upCount = (data.memory_updates.upserted || []).length;
+      const delCount = (data.memory_updates.deleted || []).length;
+      if (upCount > 0 || delCount > 0) {
+        showToast(
+          state.language === 'ar'
+            ? `🧠 تم تحديث ذاكرة المحادثة (${upCount} حفظ/تعديل، ${delCount} حذف)`
+            : `🧠 Chat memory updated (${upCount} saved, ${delCount} removed)`,
+          'info',
+          2800
+        );
+      }
     }
 
     // Remove typing indicator and typewriter effect
@@ -1740,5 +1755,140 @@ async function predictPrerequisite() {
       btn.disabled = false;
       btn.textContent = 'تحليل';
     }
+  }
+}
+
+/* ===================================================================
+   PERSISTENT CHAT MEMORY MANAGER (SELECTIVE, UPDATABLE & CORRECTABLE)
+   =================================================================== */
+function getMemoryNamespace() {
+  if (state.currentUser && state.currentUser.id) {
+    return `user_${state.currentUser.id}`;
+  }
+  return 'default';
+}
+
+function openMemoryModal() {
+  openModal('memory-modal');
+  loadMemoryItems();
+}
+
+async function loadMemoryItems() {
+  const listEl = document.getElementById('memory-items-list');
+  if (!listEl) return;
+  listEl.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 20px;">جاري التحميل...</div>`;
+
+  try {
+    const ns = encodeURIComponent(getMemoryNamespace());
+    const res = await fetch(`/api/memory?namespace=${ns}`);
+    const data = await res.json();
+    const items = data.items || [];
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 24px;">لا توجد معلومات محفوظة من المحادثات بعد. سيقوم UNIMATE بحفظ المعلومات المهمة تلقائياً وتجاهل الكلام العابر.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map(item => `
+      <div class="memory-item-card" style="border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <span style="font-size: 0.78rem; font-weight: 600; color: #8b5cf6;">[${escapeHtml(item.category)}] ${escapeHtml(item.key)}</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="icon-btn" onclick="editMemoryItem('${escapeHtml(item.memory_id)}', '${escapeHtml(item.content)}')" title="تعديل / تصحيح">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </button>
+            <button type="button" class="icon-btn" onclick="deleteMemoryItem('${escapeHtml(item.memory_id)}')" style="color: #ef4444;" title="حذف">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+        <div style="font-size: 0.92rem;">${escapeHtml(item.content)}</div>
+      </div>
+    `).join('');
+  } catch (err) {
+    listEl.innerHTML = `<div style="color: #ef4444; padding: 12px;">تعذر تحميل الذاكرة: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function addManualMemory() {
+  const keyEl = document.getElementById('memory-new-key');
+  const catEl = document.getElementById('memory-new-cat');
+  const contentEl = document.getElementById('memory-new-content');
+
+  const key = (keyEl ? keyEl.value.trim() : '') || `fact.${Date.now()}`;
+  const category = catEl ? catEl.value : 'fact';
+  const content = contentEl ? contentEl.value.trim() : '';
+
+  if (!content) {
+    showToast('يرجى كتابة المعلومة أولاً', 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/memory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        namespace: getMemoryNamespace(),
+        key,
+        category,
+        content
+      })
+    });
+    if (!res.ok) throw new Error('فشل حفظ المعلومة');
+    if (keyEl) keyEl.value = '';
+    if (contentEl) contentEl.value = '';
+    showToast('تم حفظ المعلومة بنجاح', 'success');
+    loadMemoryItems();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function editMemoryItem(memoryId, oldContent) {
+  const updated = prompt('تعديل / تصحيح المعلومة:', oldContent);
+  if (updated === null || !updated.trim() || updated.trim() === oldContent) return;
+
+  try {
+    const res = await fetch(`/api/memory/${encodeURIComponent(memoryId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        namespace: getMemoryNamespace(),
+        content: updated.trim()
+      })
+    });
+    if (!res.ok) throw new Error('تعذر تحديث المعلومة');
+    showToast('تم تصحيح المعلومة', 'success');
+    loadMemoryItems();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function deleteMemoryItem(memoryId) {
+  try {
+    const ns = encodeURIComponent(getMemoryNamespace());
+    const res = await fetch(`/api/memory/${encodeURIComponent(memoryId)}?namespace=${ns}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) throw new Error('تعذر حذف المعلومة');
+    showToast('تم حذف المعلومة', 'info');
+    loadMemoryItems();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function clearAllMemories() {
+  if (!confirm('هل تريد مسح جميع المعلومات المحفوظة من المحادثات؟')) return;
+  try {
+    const ns = encodeURIComponent(getMemoryNamespace());
+    const res = await fetch(`/api/memory?namespace=${ns}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('تعذر مسح الذاكرة');
+    showToast('تم مسح الذاكرة', 'info');
+    loadMemoryItems();
+  } catch (err) {
+    showToast(err.message, 'error');
   }
 }
