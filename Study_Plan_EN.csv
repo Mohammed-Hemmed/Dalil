@@ -1,0 +1,54 @@
+﻿Course_Name,Course_ID,Credit,Level,Prerequisite
+Introduction to Mathematics,MATH101,3,1,NULL
+Islamic Studies: Creed and Worship,GS101,2,1,NULL
+Arabic Language Skills (1),GS111,2,1,NULL
+Introduction to Chemistry,CHEM101,3,1,NULL
+English Language Skills (1),ENG101,4,1,NULL
+Computer Skills,GS152,2,2,NULL
+Introduction to Biology,BIOL101,3,2,NULL
+University Life Skills,GS151,2,2,NULL
+Introduction to Physics,PHYS101,3,2,NULL
+English Language Skills (2),ENG102,4,2,ENG101
+Calculus (1),MATH203,3,3,MATH101
+Discrete Structures,CS103,3,3,NULL
+Programming (1),CS111,4,3,NULL
+Physics (1),PHYS103,4,3,PHYS101
+Writing Skills,ENGL103,3,3,ENG102
+Calculus (2),MATH204,3,4,MATH203
+Fundamentals of Artificial Intelligence,AI201,3,4,CS103
+Programming (2),CS112,4,4,CS111
+Arabic Language Skills (2),GS112,2,4,GS111
+Communication Skills,ENGL104,3,4,ENGL103
+Probability and Statistics for Engineers,STAT301,3,5,MATH204
+Artificial Intelligence Programming,AI221,4,5,CS111
+Computer Organization,COE223,4,5,CS103
+Algorithms and Data Structures,CS211,4,5,CS112
+Islamic Studies: Highlights from the Prophetic Biography,GS102,2,5,NULL
+Linear Algebra,MATH243,3,6,NULL
+Free Elective (1),FE1,2,6,NULL
+Knowledge Representation and Reasoning,AI212,3,6,AI201
+Software Engineering,CS289,4,6,CS112
+Technical Writing Skills,ENGL214,3,6,ENGL104
+Machine Learning,AI331,4,7,"AI221, STAT301"
+Database Systems,CS372,4,7,CS211
+Free Elective (2),FE2,2,7,NULL
+Operating Systems,CS323,4,7,"CS211, COE223"
+University Elective Requirement (1),GSE1,2,7,NULL
+Field Training,AI490,2,8,NULL
+Natural Language Processing,AI352,3,8,AI331
+Cognitive Robotics,AI371,3,8,"AI331, AI212"
+Computer Networks,COE332,4,8,CS323
+Image Processing,AI342,4,8,MATH243
+Islamic Studies: Human Rights in Islam,GS103,2,8,NULL
+Graduation Project (1),AI491,2,9,"AI331, CS289, AI212"
+Program Elective (1),AI1,3,9,NULL
+Islamic Studies: Islamic Values and Ethics,GS104,2,9,NULL
+Introduction to Parallel Computing,CS424,4,9,CS323
+Leadership and Entrepreneurship,GE408,2,9,NULL
+Neural Networks and Deep Learning,AI433,3,9,AI331
+University Elective Requirement (2),GSE2,2,10,NULL
+Graduation Project (2),AI492,3,10,AI491
+Program Elective (3),AI3,3,10,NULL
+Artificial Intelligence for Cybersecurity,AI482,3,10,"AI331, COE332"
+"Computing, Professional Ethics and Society",IS482,1,10,NULL
+Program Elective (3),AI2,3,10,NULL
