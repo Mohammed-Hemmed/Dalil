@@ -66,6 +66,14 @@ def init_db():
             ]:
                 cur.execute(f'ALTER TABLE users ADD COLUMN IF NOT EXISTS "{col_name}" {col_def};')
             cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_id ON users(student_id);")
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS user_passed_courses (
+                    user_id INT NOT NULL,
+                    course_id VARCHAR(20) NOT NULL,
+                    passed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (user_id, course_id)
+                );
+            """)
         else:
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS users (
@@ -87,7 +95,14 @@ def init_db():
                 if col_name not in existing_cols:
                     cur.execute(f"ALTER TABLE users ADD COLUMN {col_name} TEXT;")
             cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_id ON users(student_id);")
-
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS user_passed_courses (
+                    user_id INTEGER NOT NULL,
+                    course_id TEXT NOT NULL,
+                    passed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (user_id, course_id)
+                );
+            """)
         # Seed default student demo account if missing
         cur.execute(f"SELECT id FROM users WHERE student_id = {param}", ("0000000",))
         if not cur.fetchone():
@@ -218,6 +233,45 @@ def update_user_major(user_id: int, new_major: str) -> bool:
         )
         conn.commit()
         return True
+        finally:
+        conn.close()
+def get_user_passed_courses(user_id: int) -> list:
+    """Returns a list of course_ids that the user has marked as passed."""
+    conn, db_type = get_db_connection()
+    param = "%s" if db_type == "postgres" else "?"
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"SELECT course_id FROM user_passed_courses WHERE user_id = {param}",
+            (user_id,)
+        )
+        return [row["course_id"] for row in cur.fetchall()]
+    finally:
+        conn.close()
+def set_user_passed_course(user_id: int, course_id: str, passed: bool) -> list:
+    """Marks or unmarks a course as passed for a user and returns updated list."""
+    conn, db_type = get_db_connection()
+    param = "%s" if db_type == "postgres" else "?"
+    try:
+        cur = conn.cursor()
+        if passed:
+            if db_type == "postgres":
+                cur.execute(
+                    f"""
+                    INSERT INTO user_passed_courses (user_id, course_id)
+                    VALUES ({param}, {param})
+                    ON CONFLICT (user_id, course_id) DO NOTHING
+                    """,
+                    (user_id, course_id)
+                )
+            else:
+                cur.execute(
+                    f"INSERT OR IGNORE INTO user_passed_courses (user_id, course_id) VALUES ({param}, {param})",
+                    (user_id, course_id)
+                )
+        else:
+            cur.execute(
+                f"DELETE FROM user_passed_courses WHERE user_id = {param} AND course_id = {param}",
     finally:
         conn.close()
 
