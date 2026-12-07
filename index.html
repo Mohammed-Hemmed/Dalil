@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dalil | مساعدك الجامعي الذكي</title>
+  <title>UNIMATE | مساعدك الجامعي الذكي</title>
   
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="/assets/Dalil_logo.png">
+  <link rel="icon" type="image/png" href="/assets/unimate_logo.png">
   <link rel="shortcut icon" href="/assets/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 
@@ -31,7 +31,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=20261207">
 </head>
 <body class="light-mode" id="app-body">
   
@@ -43,9 +43,9 @@
       <!-- Top Brand & New Chat -->
       <div class="sidebar-header">
         <div class="brand-logo-container" onclick="resetToHome()">
-          <img src="/assets/Dalil_logo.png" alt="Dalil Logo" class="brand-logo-img" onerror="this.src='/assets/logo.svg'">
+          <img src="/assets/unimate_logo.png" alt="Unimate Logo" class="brand-logo-img" onerror="this.onerror=null;this.src='/assets/logo.svg'">
           <div class="brand-text">
-            <span class="brand-name">Dalil</span>
+            <span class="brand-name">UNIMATE</span>
             <span class="brand-tagline" data-i18n="tagline">مساعدك الجامعي الذكي</span>
           </div>
         </div>
@@ -80,10 +80,6 @@
           <button class="tool-btn" onclick="openPrereqModal()">
             <i class="fa-solid fa-diagram-project tool-icon prereq-color"></i>
             <span data-i18n="tool_prereq">محلل المتطلبات السابقة</span>
-          </button>
-          <button class="tool-btn" onclick="openMemoryModal()">
-            <i class="fa-solid fa-brain tool-icon" style="color: #8b5cf6;"></i>
-            <span data-i18n="tool_memory">ذاكرة المحادثة (السياق)</span>
           </button>
         </nav>
       </div>
@@ -191,9 +187,9 @@
         <!-- Welcome Screen (Visible when chat is empty) -->
         <div class="welcome-screen" id="welcome-screen">
           <div class="welcome-logo-wrapper">
-            <img src="/assets/Dalil_logo.png" alt="Dalil Banner Logo" class="welcome-logo-img" onerror="this.src='/assets/logo.svg'">
+            <img src="/assets/unimate_logo.png" alt="Unimate Banner Logo" class="welcome-logo-img" onerror="this.onerror=null;this.src='/assets/logo.svg'">
           </div>
-          <h1 class="welcome-title">Dalil</h1>
+          <h1 class="welcome-title">UNIMATE</h1>
           <p class="welcome-subtitle" data-i18n="welcome_sub">مساعدك الجامعي الذكي • رفيقك في مسيرتك الأكاديمية نحو التفوق</p>
           
           <!-- Suggestion Cards Grid -->
@@ -432,7 +428,7 @@
           </div>
 
           <div class="input-disclaimer" data-i18n="disclaimer">
-            قد يخطئ Dalil أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.
+            قد يخطئ Unimate أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.
           </div>
 
         </div>
@@ -452,8 +448,8 @@
         <div class="modal-title-group">
           <i class="fa-solid fa-calculator modal-title-icon gpa-color"></i>
           <div>
-            <h3>حاسبة المعدل الجامعي الذكية</h3>
-            <small>حساب المعدل الفصلي والتراكمي مع تقدير مرتبة الشرف</small>
+            <h3 data-i18n="gpa_modal_title">حاسبة المعدل الجامعي الذكية</h3>
+            <small data-i18n="gpa_modal_sub">حساب المعدل الفصلي والتراكمي مع تقدير مرتبة الشرف</small>
           </div>
         </div>
         <button class="modal-close-btn" onclick="closeModal('gpa-modal')"><i class="fa-solid fa-xmark"></i></button>
@@ -461,21 +457,21 @@
 
       <div class="modal-body">
         <div class="gpa-scale-toggle">
-          <label>نظام السلم الأكاديمي:</label>
+          <label data-i18n="gpa_scale_label">نظام السلم الأكاديمي:</label>
           <div class="scale-options">
-            <button class="scale-btn active" id="scale-5-btn" onclick="setGpaScale(5.0)">من 5.0 (نظام الجامعات السعودية)</button>
-            <button class="scale-btn" id="scale-4-btn" onclick="setGpaScale(4.0)">من 4.0 (النظام الدولي)</button>
+            <button class="scale-btn active" id="scale-5-btn" onclick="setGpaScale(5.0)" data-i18n="gpa_scale_5">من 5.0 (نظام الجامعات السعودية)</button>
+            <button class="scale-btn" id="scale-4-btn" onclick="setGpaScale(4.0)" data-i18n="gpa_scale_4">من 4.0 (النظام الدولي)</button>
           </div>
         </div>
 
         <div class="gpa-prior-inputs">
           <div class="input-field">
-            <label>المعدل التراكمي السابق (إن وجد):</label>
-            <input type="number" id="prev-gpa" step="0.01" min="0" max="5.0" placeholder="مثلاً: 4.25">
+            <label data-i18n="gpa_prev_label">المعدل التراكمي السابق (إن وجد):</label>
+            <input type="number" id="prev-gpa" step="0.01" min="0" max="5.0" placeholder="مثلاً: 4.25" data-i18n-placeholder="gpa_prev_ph">
           </div>
           <div class="input-field">
-            <label>عدد الساعات المكتسبة السابقة:</label>
-            <input type="number" id="prev-credits" step="1" min="0" placeholder="مثلاً: 60">
+            <label data-i18n="gpa_prev_credits_label">عدد الساعات المكتسبة السابقة:</label>
+            <input type="number" id="prev-credits" step="1" min="0" placeholder="مثلاً: 60" data-i18n-placeholder="gpa_prev_credits_ph">
           </div>
         </div>
 
@@ -483,10 +479,10 @@
           <table class="courses-table" id="courses-table">
             <thead>
               <tr>
-                <th>اسم المقرر</th>
-                <th>الساعات (Credits)</th>
-                <th>الدرجة المتوقعة</th>
-                <th>إجراء</th>
+                <th data-i18n="gpa_col_name">اسم المقرر</th>
+                <th data-i18n="gpa_col_credits">الساعات (Credits)</th>
+                <th data-i18n="gpa_col_grade">الدرجة المتوقعة</th>
+                <th data-i18n="gpa_col_action">إجراء</th>
               </tr>
             </thead>
             <tbody id="courses-tbody">
@@ -496,21 +492,21 @@
         </div>
 
         <button class="add-course-btn" onclick="addCourseRow()">
-          <i class="fa-solid fa-plus"></i> إضافة مقرر دراسي جديد
+          <i class="fa-solid fa-plus"></i> <span data-i18n="gpa_add_course">إضافة مقرر دراسي جديد</span>
         </button>
 
         <!-- GPA Results Banner -->
         <div class="gpa-result-banner" id="gpa-result-banner" style="display: none;">
           <div class="gpa-stat">
-            <span class="stat-label">المعدل الفصلي</span>
+            <span class="stat-label" data-i18n="gpa_res_sem">المعدل الفصلي</span>
             <span class="stat-value" id="res-sem-gpa">--</span>
           </div>
           <div class="gpa-stat">
-            <span class="stat-label">المعدل التراكمي الجديد</span>
+            <span class="stat-label" data-i18n="gpa_res_cum">المعدل التراكمي الجديد</span>
             <span class="stat-value highlight" id="res-cum-gpa">--</span>
           </div>
           <div class="gpa-stat full-width">
-            <span class="stat-label">التقدير الأكاديمي</span>
+            <span class="stat-label" data-i18n="gpa_res_standing">التقدير الأكاديمي</span>
             <span class="stat-value standing-badge" id="res-standing">--</span>
           </div>
         </div>
@@ -518,8 +514,8 @@
       </div>
 
       <div class="modal-footer">
-        <button class="modal-btn secondary-btn" onclick="closeModal('gpa-modal')">إغلاق</button>
-        <button class="modal-btn primary-btn" onclick="calculateGPA()">احسب المعدل الآن</button>
+        <button class="modal-btn secondary-btn" onclick="closeModal('gpa-modal')" data-i18n="close_btn">إغلاق</button>
+        <button class="modal-btn primary-btn" onclick="calculateGPA()" data-i18n="gpa_calc_btn">احسب المعدل الآن</button>
       </div>
     </div>
   </div>
@@ -641,40 +637,70 @@
   </div>
 
 
-  <!-- 4b. Prerequisite Classifier Modal (Local BERT Model) -->
+  <!-- 4b. Prerequisite Classifier & Study Plan Modal -->
   <div class="modal-overlay" id="prereq-modal">
     <div class="modal-box prereq-modal-box">
       <div class="modal-header">
         <div class="modal-title-group">
           <i class="fa-solid fa-diagram-project modal-title-icon prereq-color"></i>
           <div>
-            <h3>محلل المتطلبات السابقة للمواد</h3>
-            <small>تصنيف توقيت المتطلب (سابق، متزامن، أو سابق/متزامن) عبر موديل BERT المحلي</small>
+            <h3 data-i18n="prereq_modal_title">محلل المتطلبات السابقة للمواد</h3>
+            <small data-i18n="prereq_modal_sub">متابعة الخطة الدراسية واجتياز المواد ومعرفة المتاح للتسجيل</small>
           </div>
         </div>
         <button class="modal-close-btn" onclick="closeModal('prereq-modal')"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <div class="modal-body">
-        <div class="quiz-topic-bar">
-          <input type="text" id="prereq-input" placeholder="مثال: BIOL 200 أو Concurrent enrollment in PHYS 101" onkeydown="if(event.key==='Enter') predictPrerequisite()">
-          <button class="primary-btn" id="prereq-submit-btn" onclick="predictPrerequisite()">تحليل</button>
+        <div class="prereq-tabs">
+          <button type="button" class="prereq-tab-btn active" id="prereq-tab-plan-btn" onclick="switchPrereqTab('plan')" data-i18n="prereq_tab_plan">الخطة الدراسية والمتطلبات</button>
+          <button type="button" class="prereq-tab-btn" id="prereq-tab-bert-btn" onclick="switchPrereqTab('bert')" data-i18n="prereq_tab_bert">تحليل نص المتطلب (BERT)</button>
         </div>
 
-        <div class="prereq-examples">
-          <span>أمثلة سريعة:</span>
-          <button type="button" class="prereq-chip" onclick="fillPrereqExample('BIOL 200')">BIOL 200</button>
-          <button type="button" class="prereq-chip" onclick="fillPrereqExample('AGSC 212 or ECON 203')">AGSC 212 or ECON 203</button>
-          <button type="button" class="prereq-chip" onclick="fillPrereqExample('Concurrent enrollment in PHYS 101')">Concurrent PHYS 101</button>
-        </div>
-
-        <div class="prereq-result-card" id="prereq-result-card" style="display: none;">
-          <div class="prereq-result-header">
-            <span class="prereq-badge" id="prereq-label-badge">before</span>
-            <span class="prereq-confidence" id="prereq-confidence">97.7%</span>
+        <!-- Tab 1: Study Plan & Pass Tracker -->
+        <div id="prereq-plan-tab" class="prereq-tab-panel">
+          <div class="prereq-summary-bar" id="prereq-summary-bar">
+            <div class="prereq-stat-pill">
+              <span data-i18n="prereq_stat_total">إجمالي المواد:</span>
+              <strong id="prereq-total-count">0</strong>
+            </div>
+            <div class="prereq-stat-pill passed">
+              <span data-i18n="prereq_stat_passed">المجتازة:</span>
+              <strong id="prereq-passed-count">0</strong>
+            </div>
+            <div class="prereq-stat-pill available">
+              <span data-i18n="prereq_stat_available">المتاحة الآن:</span>
+              <strong id="prereq-available-count">0</strong>
+            </div>
           </div>
-          <p class="prereq-desc" id="prereq-label-desc"></p>
-          <div class="prereq-probs" id="prereq-probs-list"></div>
+
+          <div id="prereq-levels-container" class="prereq-levels-container">
+            <!-- Populated dynamically by level -->
+          </div>
+        </div>
+
+        <!-- Tab 2: Local BERT Classifier -->
+        <div id="prereq-bert-tab" class="prereq-tab-panel" style="display: none;">
+          <div class="quiz-topic-bar">
+            <input type="text" id="prereq-input" placeholder="مثال: BIOL 200 أو Concurrent enrollment in PHYS 101" data-i18n-placeholder="prereq_input_ph" onkeydown="if(event.key==='Enter') predictPrerequisite()">
+            <button class="primary-btn" id="prereq-submit-btn" onclick="predictPrerequisite()" data-i18n="prereq_analyze_btn">تحليل</button>
+          </div>
+
+          <div class="prereq-examples">
+            <span data-i18n="prereq_examples_label">أمثلة سريعة:</span>
+            <button type="button" class="prereq-chip" onclick="fillPrereqExample('BIOL 200')">BIOL 200</button>
+            <button type="button" class="prereq-chip" onclick="fillPrereqExample('AGSC 212 or ECON 203')">AGSC 212 or ECON 203</button>
+            <button type="button" class="prereq-chip" onclick="fillPrereqExample('Concurrent enrollment in PHYS 101')">Concurrent PHYS 101</button>
+          </div>
+
+          <div class="prereq-result-card" id="prereq-result-card" style="display: none;">
+            <div class="prereq-result-header">
+              <span class="prereq-badge" id="prereq-label-badge">before</span>
+              <span class="prereq-confidence" id="prereq-confidence">97.7%</span>
+            </div>
+            <p class="prereq-desc" id="prereq-label-desc"></p>
+            <div class="prereq-probs" id="prereq-probs-list"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -688,7 +714,7 @@
         <div class="modal-title-group">
           <i class="fa-solid fa-gear modal-title-icon"></i>
           <div>
-            <h3>إعدادات Dalil وتخصيص الطالب</h3>
+            <h3>إعدادات Unimate وتخصيص الطالب</h3>
             <small>تخصيص التخصص الجامعي وبيانات الحساب الأكاديمي</small>
           </div>
         </div>
@@ -820,53 +846,12 @@
     </div>
   </div>
 
-  <!-- 8. Persistent Chat Memory Manager Modal -->
-  <div class="modal-overlay" id="memory-modal">
-    <div class="modal-box" style="max-width: 640px;">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-brain modal-title-icon" style="color: #8b5cf6;"></i>
-          <div>
-            <h3>ذاكرة المحادثة الذكية (Chat Memory)</h3>
-            <small>تحفظ المعلومات المهمة فقط من محادثاتك — يمكنك تعديلها أو حذفها في أي وقت</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('memory-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="settings-group" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px;">
-          <input type="text" id="memory-new-key" class="settings-input" placeholder="المفتاح (مثلاً: course.cs201.exam)" style="flex: 1; min-width: 150px;">
-          <select id="memory-new-cat" class="settings-select" style="width: 130px;">
-            <option value="fact">معلومة</option>
-            <option value="course">مادة</option>
-            <option value="deadline">موعد/اختبار</option>
-            <option value="preference">تفضيل</option>
-            <option value="goal">هدف</option>
-            <option value="profile">ملف شخصي</option>
-          </select>
-          <input type="text" id="memory-new-content" class="settings-input" placeholder="المعلومة المراد حفظها..." style="flex: 2; min-width: 200px;">
-          <button type="button" class="modal-btn primary-btn" onclick="addManualMemory()" style="padding: 8px 14px;">إضافة</button>
-        </div>
-
-        <div id="memory-items-list" style="max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
-          <div style="text-align: center; color: var(--text-muted); padding: 20px;">جاري التحميل...</div>
-        </div>
-      </div>
-
-      <div class="modal-footer" style="justify-content: space-between;">
-        <button class="modal-btn secondary-btn" onclick="clearAllMemories()" style="color: #ef4444;">مسح كل الذاكرة</button>
-        <button class="modal-btn primary-btn" onclick="closeModal('memory-modal')">إغلاق</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Audio Element for timer completion -->
   <audio id="timer-sound" preload="auto">
     <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
   </audio>
 
   <!-- Application Logic -->
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=20261207"></script>
 </body>
 </html>
