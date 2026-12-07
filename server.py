@@ -3,6 +3,7 @@ Dalil - Smart University Assistant Backend (FastAPI)
 Modularized: auth.py for JWT/Bcrypt, database.py for SQL (SQLite or Postgres), ai_model.py for AI.
 """
 
+import csv
 import os
 import re
 import sys
@@ -145,7 +146,7 @@ app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 # Security – JWT via HTTP Bearer
 # -----------------------------------------------------------------
 security = HTTPBearer()
-
+optional_security = HTTPBearer(auto_error=False)
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> Dict[str, Any]:
     token = credentials.credentials
     payload = decode_access_token(token)
@@ -155,6 +156,19 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     if not user:
         raise HTTPException(status_code=401, detail="المستخدم غير موجود")
     return user
+
+
+
+def get_optional_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security)) -> Optional[Dict[str, Any]]:
+    if not credentials or not credentials.credentials:
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+        if not payload or "sub" not in payload:
+            return None
+        return database.get_user_by_id(payload["sub"])
+    except Exception:
+        return None
 
 # -----------------------------------------------------------------
 # Request models
@@ -294,7 +308,7 @@ async def login(data: LoginRequest):
     user = database.login_user(student_id, password)
     if not user:
         raise HTTPException(status_code=401, detail="الرقم الجامعي أو كلمة المرور غير صحيحة")
-    token = create_access_token({"sub": user["id"], "student_id": user["student_id"], "username": user["username"]})
+   token = create_access_token({"sub": user["id"], "student_id": user["student_id"], "username": user.get("username", user["student_id"])})
     return {
         "success": True,
         "message": "تم تسجيل الدخول بنجاح",
@@ -322,8 +336,46 @@ async def logout():
 # -----------------------------------------------------------------
 # AI Chat endpoint (Integrated OCR + RAG + Context Memory + Qwen)
 # -----------------------------------------------------------------
+def _build_student_plan_context(user: Optional[Dict[str, Any]], language: str) -> str:
+    """Builds a structured summary of the study plan and the student's passed/available/locked courses."""
+    courses = _load_study_plan_courses()
+    if not courses:
+        return ""
+    use_en = (language or "ar").lower() == "en"
+    total_credits = sum(c["credit"] for c in courses)
+    if not user:
+        lines = [
+            "Official Study Plan Overview (guest user, no passed courses recorded yet):",
+            f"Total courses: {len(courses)}, Total credits: {total_credits}",
+        ]
+        for c in courses:
+            name = c["name_en"] if use_en else c["name_ar"]
+            prereq_str = ", ".join(c["prerequisites"]) if c["prerequisites"] else "None"
+            lines.append(f"- [L{c['level']}] {c['course_id']} | {name} ({c['credit']} cr) | Prereqs: {prereq_str}")
+        return "\n".join(lines)
+    passed_ids = set(database.get_user_passed_courses(user["id"]))
+    passed_list = []
+    available_list = []
+    locked_list = []
+    passed_credits = 0
+    for c in courses:
+        cid = c["course_id"]
+        name = c["name_en"] if use_en else c["name_ar"]
+        prereqs = c.get("prerequisites") or []
+        if cid in passed_ids:
+            passed_credits += c["credit"]
+            passed_list.append(f"[L{c['level']}] {cid} ({name}, {c['credit']} cr)")
+        else:
+            missing = [p for p in prereqs if p not in passed_ids]
+            if not missing:
+                available_list.append(f"[L{c['level']}] {cid} ({name}, {c['credit']} cr)")
+            else:
+                locked_list.append(f"[L{c['level']}] {cid} ({name}, {c['credit']} cr) — missing: {', '.join(missing)}")
 @app.post("/api/chat")
-async def chat_endpoint(data: ChatRequest):
+async def chat_endpoint(
+    data: ChatRequest,
+    current_user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
     query = data.message.strip()
     if not query:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
@@ -335,12 +387,15 @@ async def chat_endpoint(data: ChatRequest):
     use_rag = True if data.use_rag is None else bool(data.use_rag)
     top_k = max(1, min(int(data.top_k or 5), 20))
 
+    plan_context = _build_student_plan_context(current_user, language)
     system_extra = (
         f"Student's university major: '{major}'. "
         f"Preferred response language: {'Arabic' if language == 'ar' else 'English'} "
         "(or match the user's message language when clearer)."
     )
-
+    if plan_context:
+        system_extra = f"{system_extra}\n\n{plan_context}"
+        
     try:
         assistant = get_integrated_assistant()
         result = assistant.ask(
@@ -546,6 +601,23 @@ async def predict_prerequisite(data: PrereqRequest):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"خطأ في تشغيل الموديل المحلي: {str(e)}")
+class PassedCourseRequest(BaseModel):
+    course_id: str
+    passed: bool = True
+def _load_study_plan_courses() -> List[Dict[str, Any]]:
+    """Loads and merges Arabic (Study_Plan.csv) and English (Study_Plan_EN.csv) study plans."""
+    ar_path = os.path.join(BASE_DIR, "Study_Plan.csv")
+    en_path = os.path.join(BASE_DIR, "Study_Plan_EN.csv")
+    en_names: Dict[str, str] = {}
+    if os.path.exists(en_path):
+        with open(en_path, "r", encoding="utf-8-sig") as f:
+            for row in csv.DictReader(f):
+                cid = (row.get("Course_ID") or "").strip()
+                if cid:
+                    en_names[cid] = (row.get("Course_Name") or "").strip()
+    courses: List[Dict[str, Any]] = []
+    source_path = ar_path if os.path.exists(ar_path) else en_path
+    if not os.path.exists(source_path):
 
 # -----------------------------------------------------------------
 # GPA calculator (unchanged logic, just kept here)
