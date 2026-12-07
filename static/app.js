@@ -1,5 +1,5 @@
 /**
- * Dalil - Front-end Application Controller
+ * UNIMATE - Front-end Application Controller
  * Handles Chat, History, Voice, Markdown, GPA, Pomodoro, Flashcards & Quiz
  */
 
@@ -8,7 +8,7 @@ const state = {
   currentChatId: null,
   chats: {}, // { id: { title, messages: [{ role, content, timestamp }] } }
   major: 'علوم الحاسب وتقنية المعلومات',
-  token: localStorage.getItem('Dalil_token') || null,
+  token: localStorage.getItem('unimate_token') || null,
   currentUser: null,
   language: 'ar',
   theme: 'light',
@@ -17,8 +17,8 @@ const state = {
   speechSynth: window.speechSynthesis || null,
   recognition: null,
   isRecording: false,
-  studyPlan:[],
-  passedCourses:[]
+  studyPlan: [],
+  passedCourses: []
 };
 
 // Pomodoro State
@@ -69,7 +69,7 @@ const i18n = {
     card_4_title: 'صياغة مراجع وبحوث APA',
     card_4_desc: 'توثيق علمي احترافي للأبحاث والواجبات الجامعية.',
     input_placeholder: 'اكتب سؤالك، واجبك، أو الصق محتوى المحاضرة هنا... (Enter للإرسال)',
-    disclaimer: 'قد يخطئ Dalil أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.',
+    disclaimer: 'قد يخطئ Unimate أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.',
     copied: 'تم النسخ!',
     copy: 'نسخ',
     close_btn: 'إغلاق',
@@ -135,7 +135,7 @@ const i18n = {
     card_4_title: 'APA 7th Research Citations',
     card_4_desc: 'Accurate formatting for academic bibliographies and in-text cites.',
     input_placeholder: 'Ask a question, paste lecture slides, or describe your assignment... (Enter to send)',
-    disclaimer: 'Dalil may produce errors. Always verify with official course syllabi and scholarly textbooks.',
+    disclaimer: 'Unimate may produce errors. Always verify with official course syllabi and scholarly textbooks.',
     copied: 'Copied!',
     copy: 'Copy',
     close_btn: 'Close',
@@ -187,13 +187,13 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function loadStoredPreferences() {
-  const savedTheme = localStorage.getItem('Dalil_theme') || 'light';
+  const savedTheme = localStorage.getItem('unimate_theme') || 'light';
   setTheme(savedTheme);
 
-  const savedLang = localStorage.getItem('Dalil_lang') || 'ar';
+  const savedLang = localStorage.getItem('unimate_lang') || 'ar';
   setLanguage(savedLang);
 
-  const savedMajor = localStorage.getItem('Dalil_major') || 'علوم الحاسب وتقنية المعلومات';
+  const savedMajor = localStorage.getItem('unimate_major') || 'علوم الحاسب وتقنية المعلومات';
   setMajor(savedMajor);
 
   // Check SQL authentication
@@ -210,7 +210,7 @@ async function loadStoredPreferences() {
         }
       } else {
         // Token expired or invalid
-        localStorage.removeItem('Dalil_token');
+        localStorage.removeItem('unimate_token');
         state.token = null;
       }
     } catch (e) {
@@ -224,7 +224,7 @@ async function loadStoredPreferences() {
 
 function setMajor(major) {
   state.major = major;
-  localStorage.setItem('Dalil_major', major);
+  localStorage.setItem('unimate_major', major);
 
   const navMajorVal = document.getElementById('nav-major-value');
   if (navMajorVal) navMajorVal.textContent = major;
@@ -253,7 +253,7 @@ function initMarkedRenderer() {
    CHAT MANAGEMENT
    =================================================================== */
 function initChatHistory() {
-  const stored = localStorage.getItem('Dalil_chats');
+  const stored = localStorage.getItem('unimate_chats');
   if (stored) {
     try {
       state.chats = JSON.parse(stored);
@@ -274,7 +274,7 @@ function initChatHistory() {
 }
 
 function saveChatsToStorage() {
-  localStorage.setItem('Dalil_chats', JSON.stringify(state.chats));
+  localStorage.setItem('unimate_chats', JSON.stringify(state.chats));
   renderChatHistoryList();
 }
 
@@ -448,9 +448,9 @@ function exportChatMarkdown() {
     return;
   }
   const chat = state.chats[state.currentChatId];
-  let md = `# Dalil Study Notes - ${chat.title}\nDate: ${new Date().toLocaleDateString()}\nMajor: ${state.major}\n\n---\n\n`;
+  let md = `# UNIMATE Study Notes - ${chat.title}\nDate: ${new Date().toLocaleDateString()}\nMajor: ${state.major}\n\n---\n\n`;
   chat.messages.forEach(m => {
-    const sender = m.role === 'user' ? '🧑‍🎓 الطالب (Student)' : '🎓 Dalil Assistant';
+    const sender = m.role === 'user' ? '🧑‍🎓 الطالب (Student)' : '🎓 UNIMATE Assistant';
     md += `### ${sender}\n\n${m.content}\n\n---\n\n`;
   });
 
@@ -458,7 +458,7 @@ function exportChatMarkdown() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Dalil_${chat.title.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '_').slice(0, 20)}.md`;
+  a.download = `Unimate_${chat.title.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '_').slice(0, 20)}.md`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -541,7 +541,6 @@ async function handleSendMessage() {
       major: state.major,
       language: state.language,
       session_id: state.currentChatId || 'default',
-      memory_namespace: getMemoryNamespace(),
       use_rag: true,
       ...(attachedSource ? { source_filter: attachedSource } : {})
     };
@@ -564,20 +563,6 @@ async function handleSendMessage() {
     if (Array.isArray(data.citations) && data.citations.length > 0) {
       const heading = state.language === 'ar' ? '📚 المصادر:' : '📚 Sources:';
       replyText += `\n\n---\n**${heading}**\n` + data.citations.map(c => `- ${c}`).join('\n');
-    }
-
-    if (data.memory_updates) {
-      const upCount = (data.memory_updates.upserted || []).length;
-      const delCount = (data.memory_updates.deleted || []).length;
-      if (upCount > 0 || delCount > 0) {
-        showToast(
-          state.language === 'ar'
-            ? `🧠 تم تحديث ذاكرة المحادثة (${upCount} حفظ/تعديل، ${delCount} حذف)`
-            : `🧠 Chat memory updated (${upCount} saved, ${delCount} removed)`,
-          'info',
-          2800
-        );
-      }
     }
 
     // Remove typing indicator and typewriter effect
@@ -635,7 +620,7 @@ function appendMessageToDOM(role, content, animate = true) {
   if (role === 'user') {
     avatar.innerHTML = `<i class="fa-solid fa-graduation-cap"></i>`;
   } else {
-    avatar.innerHTML = `<img src="/assets/Dalil_logo.png" alt="Dalil Avatar" onerror="this.src='/assets/logo.svg'">`;
+    avatar.innerHTML = `<img src="/assets/unimate_logo.png" alt="Unimate Avatar" onerror="this.onerror=null;this.src='/assets/logo.svg'">`;
   }
 
   const body = document.createElement('div');
@@ -712,7 +697,7 @@ function showTypingIndicator() {
   row.className = 'message-row assistant-row typing-indicator-row';
   row.innerHTML = `
     <div class="message-avatar assistant-avatar-badge">
-      <img src="/assets/Dalil_logo.png" alt="Dalil" onerror="this.src='/assets/logo.svg'">
+      <img src="/assets/unimate_logo.png" alt="Unimate" onerror="this.onerror=null;this.src='/assets/logo.svg'">
     </div>
     <div class="message-body">
       <div class="typing-loader-wrap">
@@ -1014,7 +999,7 @@ function selectModel(mode, name, desc) {
 
 function setTheme(theme) {
   state.theme = theme;
-  localStorage.setItem('Dalil_theme', theme);
+  localStorage.setItem('unimate_theme', theme);
   const body = document.getElementById('app-body');
   const themeToggleInput = document.getElementById('themeToggle');
 
@@ -1031,7 +1016,7 @@ function setTheme(theme) {
 
 function setLanguage(lang) {
   state.language = lang;
-  localStorage.setItem('Dalil_lang', lang);
+  localStorage.setItem('unimate_lang', lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
 
@@ -1052,7 +1037,7 @@ function setLanguage(lang) {
 
   if (typeof renderChatHistoryList === 'function') renderChatHistoryList();
   if (typeof updateAuthUI === 'function') updateAuthUI(state.currentUser);
-  if (typeof refreshGpaLanguage ==='function')refreshGpaLanguage();
+  if (typeof refreshGpaLanguage === 'function') refreshGpaLanguage();
   if (typeof renderPrereqPlan === 'function') renderPrereqPlan();
 }
 
@@ -1146,7 +1131,7 @@ async function submitLogin(event) {
     }
 
     state.token = data.token;
-    localStorage.setItem('Dalil_token', data.token);
+    localStorage.setItem('unimate_token', data.token);
     updateAuthUI(data.user);
     closeModal('auth-modal');
     showToast(`مرحباً بك يا ${data.user.full_name}! تم تسجيل الدخول بنجاح.`, 'success');
@@ -1213,7 +1198,7 @@ async function submitRegister(event) {
     }
 
     state.token = data.token;
-    localStorage.setItem('Dalil_token', data.token);
+    localStorage.setItem('unimate_token', data.token);
     updateAuthUI(data.user);
     closeModal('auth-modal');
     showToast(`تهانينا يا ${data.user.full_name}! تم إنشاء حسابك وحفظ تخصصك بنجاح.`, 'success');
@@ -1239,12 +1224,12 @@ async function handleLogout(event) {
   }
 
   // Clear authentication token
-  localStorage.removeItem('Dalil_token');
+  localStorage.removeItem('unimate_token');
   state.token = null;
   state.currentUser = null;
 
   // Clear chat session and stored conversations
-  localStorage.removeItem('Dalil_chats');
+  localStorage.removeItem('unimate_chats');
   state.chats = {};
   state.currentChatId = null;
 
@@ -1293,6 +1278,7 @@ function updateAuthUI(user) {
 
     if (settingsName) settingsName.textContent = user.full_name;
     if (settingsUsername) settingsUsername.textContent = user.student_id ? `الرقم الجامعي: ${user.student_id}` : `@${user.username}`;
+
     if (typeof loadStudyPlanIntoGPA === 'function') loadStudyPlanIntoGPA();
     if (typeof loadPassedCourses === 'function') loadPassedCourses();
   } else {
@@ -1311,7 +1297,7 @@ function updateAuthUI(user) {
     if (settingsUsername) settingsUsername.textContent = '@student';
 
     if (typeof clearGpaCourses === 'function') clearGpaCourses();
-    if (typeof loadPassedCourses === 'function') loadPassedCourses():
+    if (typeof loadPassedCourses === 'function') loadPassedCourses();
   }
 }
 
@@ -1429,7 +1415,8 @@ function getGradeOptionsHTML(scale) {
     `;
   }
 }
-function clearGpaCourses(){
+
+function clearGpaCourses() {
   const tbody = document.getElementById('courses-tbody');
   if (!tbody) return;
   const hint = i18n[state.language]?.gpa_empty_hint || 'سجّل دخولك لتحميل مواد خطتك الدراسية تلقائياً، أو أضف مقرراً يدوياً.';
@@ -1441,9 +1428,11 @@ function clearGpaCourses(){
   const banner = document.getElementById('gpa-result-banner');
   if (banner) banner.style.display = 'none';
 }
+
 function getLevelLabel(level) {
   return state.language === 'en' ? `Level ${level}` : `المستوى ${level}`;
 }
+
 async function loadStudyPlanIntoGPA() {
   const tbody = document.getElementById('courses-tbody');
   if (!tbody) return;
@@ -1456,14 +1445,15 @@ async function loadStudyPlanIntoGPA() {
     clearGpaCourses();
     return;
   }
+
   tbody.innerHTML = '';
-  const initial = [
-const levelsMap = new Map();
+  const levelsMap = new Map();
   courses.forEach(c => {
     const lvl = c.level || 1;
     if (!levelsMap.has(lvl)) levelsMap.set(lvl, []);
     levelsMap.get(lvl).push(c);
   });
+
   const sortedLevels = Array.from(levelsMap.keys()).sort((a, b) => a - b);
   sortedLevels.forEach(lvl => {
     const divider = document.createElement('tr');
@@ -1478,6 +1468,7 @@ const levelsMap = new Map();
       </td>
     `;
     tbody.appendChild(divider);
+
     levelsMap.get(lvl).forEach(course => {
       const displayName = state.language === 'en' ? (course.name_en || course.name_ar) : (course.name_ar || course.name_en);
       addCourseRow(displayName, course.credit, 'A+', course.course_id);
@@ -1487,16 +1478,19 @@ const levelsMap = new Map();
 
 function refreshGpaLanguage() {
   const tbody = document.getElementById('courses-tbody');
-   if (!tbody) return;
+  if (!tbody) return;
+
   const emptyCell = tbody.querySelector('.gpa-empty-cell');
   if (emptyCell) {
     emptyCell.textContent = i18n[state.language]?.gpa_empty_hint || '';
   }
+
   tbody.querySelectorAll('tr.gpa-level-divider').forEach(row => {
     const lvl = row.getAttribute('data-level');
     const span = row.querySelector('.gpa-level-badge span');
     if (span && lvl) span.textContent = getLevelLabel(lvl);
   });
+
   if (Array.isArray(state.studyPlan) && state.studyPlan.length > 0) {
     const planById = new Map(state.studyPlan.map(c => [c.course_id, c]));
     tbody.querySelectorAll('tr.course-row[data-course-id]').forEach(row => {
@@ -1509,11 +1503,13 @@ function refreshGpaLanguage() {
     });
   }
 }
+
 function addCourseRow(name = '', credits = 3, grade = 'A+', courseId = '') {
   const tbody = document.getElementById('courses-tbody');
   if (!tbody) return;
   const emptyRow = tbody.querySelector('.gpa-empty-row');
   if (emptyRow) emptyRow.remove();
+
   const placeholder = state.language === 'en' ? 'Course name' : 'اسم المادة';
   const deleteTitle = state.language === 'en' ? 'Delete' : 'حذف';
   const tr = document.createElement('tr');
@@ -1657,6 +1653,62 @@ function playTimerSound() {
 }
 
 /* ===================================================================
+   FLASHCARDS (3D FLIP)
+   =================================================================== */
+function openFlashcardsModal() {
+  openModal('flashcards-modal');
+}
+
+async function requestFlashcards(topic = '') {
+  const input = document.getElementById('flashcard-topic-input');
+  const queryTopic = topic || (input ? input.value.trim() : '') || 'مفاهيم جامعية';
+
+  try {
+    const res = await fetch('/api/flashcards/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: queryTopic })
+    });
+    const data = await res.json();
+    currentDeck = data.flashcards;
+    currentCardIndex = 0;
+    renderCurrentFlashcard();
+  } catch (err) {
+    showToast('تعذر تحميل البطاقات', 'error');
+  }
+}
+
+function renderCurrentFlashcard() {
+  if (!currentDeck || currentDeck.length === 0) return;
+  const card = currentDeck[currentCardIndex];
+
+  document.getElementById('fc-question').textContent = card.question;
+  document.getElementById('fc-answer').textContent = card.answer;
+  document.getElementById('fc-category').textContent = card.category;
+  document.getElementById('fc-counter').textContent = `${currentCardIndex + 1} / ${currentDeck.length}`;
+
+  const inner = document.getElementById('flashcard-inner');
+  if (inner) inner.classList.remove('flipped');
+}
+
+function flipFlashcard() {
+  const inner = document.getElementById('flashcard-inner');
+  if (inner) inner.classList.toggle('flipped');
+}
+
+function nextFlashcard() {
+  if (currentDeck.length === 0) return;
+  currentCardIndex = (currentCardIndex + 1) % currentDeck.length;
+  renderCurrentFlashcard();
+}
+
+function prevFlashcard() {
+  if (currentDeck.length === 0) return;
+  currentCardIndex = (currentCardIndex - 1 + currentDeck.length) % currentDeck.length;
+  renderCurrentFlashcard();
+}
+
+/* ===================================================================
    PRACTICE QUIZ
    =================================================================== */
 function openQuizModal() {
@@ -1795,12 +1847,161 @@ function escapeHtml(text) {
 
 
 /* ===================================================================
-      PREREQUISITE ANALYZER & STUDY PLAN TRACKER
+   PREREQUISITE ANALYZER & STUDY PLAN TRACKER
    =================================================================== */
 async function openPrereqModal() {
   openModal('prereq-modal');
-          statusText = isEn ? 'Available' : 'متاحة';
+  await fetchStudyPlan();
+  await loadPassedCourses();
+  renderPrereqPlan();
+}
+
+function switchPrereqTab(tab) {
+  const planTab = document.getElementById('prereq-plan-tab');
+  const bertTab = document.getElementById('prereq-bert-tab');
+  const planBtn = document.getElementById('prereq-tab-plan-btn');
+  const bertBtn = document.getElementById('prereq-tab-bert-btn');
+
+  if (tab === 'bert') {
+    if (planTab) planTab.style.display = 'none';
+    if (bertTab) bertTab.style.display = 'block';
+    if (planBtn) planBtn.classList.remove('active');
+    if (bertBtn) bertBtn.classList.add('active');
+    const input = document.getElementById('prereq-input');
+    if (input) setTimeout(() => input.focus(), 100);
+  } else {
+    if (planTab) planTab.style.display = 'block';
+    if (bertTab) bertTab.style.display = 'none';
+    if (planBtn) planBtn.classList.add('active');
+    if (bertBtn) bertBtn.classList.remove('active');
+  }
+}
+
+async function loadPassedCourses() {
+  if (state.token && state.currentUser) {
+    try {
+      const res = await fetch('/api/prereq/passed', {
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        state.passedCourses = Array.isArray(data.passed_courses) ? data.passed_courses : [];
+        renderPrereqPlan();
+        return;
       }
+    } catch (err) {
+      console.warn('Could not load passed courses:', err);
+    }
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('unimate_guest_passed_courses') || '[]');
+    state.passedCourses = Array.isArray(saved) ? saved : [];
+  } catch {
+    state.passedCourses = [];
+  }
+  renderPrereqPlan();
+}
+
+async function toggleCoursePassed(courseId) {
+  const isCurrentlyPassed = state.passedCourses.includes(courseId);
+  const nextPassed = !isCurrentlyPassed;
+
+  if (nextPassed) {
+    if (!state.passedCourses.includes(courseId)) state.passedCourses.push(courseId);
+  } else {
+    state.passedCourses = state.passedCourses.filter(id => id !== courseId);
+  }
+  renderPrereqPlan();
+
+  if (state.token && state.currentUser) {
+    try {
+      const res = await fetch('/api/prereq/passed', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.token}`
+        },
+        body: JSON.stringify({ course_id: courseId, passed: nextPassed })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        state.passedCourses = Array.isArray(data.passed_courses) ? data.passed_courses : state.passedCourses;
+        renderPrereqPlan();
+      }
+    } catch (err) {
+      console.warn('Failed to sync passed course:', err);
+    }
+  } else {
+    localStorage.setItem('unimate_guest_passed_courses', JSON.stringify(state.passedCourses));
+  }
+}
+
+function renderPrereqPlan() {
+  const container = document.getElementById('prereq-levels-container');
+  if (!container) return;
+
+  const courses = state.studyPlan || [];
+  const passedSet = new Set(state.passedCourses || []);
+  const isEn = state.language === 'en';
+
+  let passedCount = 0;
+  let availableCount = 0;
+
+  const levelsMap = new Map();
+  courses.forEach(c => {
+    const isPassed = passedSet.has(c.course_id);
+    const missing = (c.prerequisites || []).filter(p => !passedSet.has(p));
+    if (isPassed) passedCount++;
+    else if (missing.length === 0) availableCount++;
+
+    const lvl = c.level || 1;
+    if (!levelsMap.has(lvl)) levelsMap.set(lvl, []);
+    levelsMap.get(lvl).push({ ...c, isPassed, missing });
+  });
+
+  const totalEl = document.getElementById('prereq-total-count');
+  const passedEl = document.getElementById('prereq-passed-count');
+  const availEl = document.getElementById('prereq-available-count');
+  if (totalEl) totalEl.textContent = String(courses.length);
+  if (passedEl) passedEl.textContent = String(passedCount);
+  if (availEl) availEl.textContent = String(availableCount);
+
+  if (courses.length === 0) {
+    container.innerHTML = `<div class="prereq-empty-msg">${isEn ? 'Loading study plan...' : 'جاري تحميل الخطة الدراسية...'}</div>`;
+    return;
+  }
+
+  const sortedLevels = Array.from(levelsMap.keys()).sort((a, b) => a - b);
+  container.innerHTML = sortedLevels.map(lvl => {
+    const levelTitle = isEn ? `Level ${lvl}` : `المستوى ${lvl}`;
+    const levelCourses = levelsMap.get(lvl);
+
+    const cardsHtml = levelCourses.map(c => {
+      const name = isEn ? (c.name_en || c.name_ar) : (c.name_ar || c.name_en);
+      const creditsText = isEn ? `${c.credit} cr` : `${c.credit} ساعات`;
+      const passBtnLabel = isEn ? 'Pass' : 'اجتياز';
+
+      let prereqHtml = '';
+      if (!c.prerequisites || c.prerequisites.length === 0) {
+        prereqHtml = `<span class="prereq-none">${isEn ? 'No prerequisites' : 'بدون متطلبات سابقة'}</span>`;
+      } else {
+        const chips = c.prerequisites.map(pid => {
+          const ok = passedSet.has(pid);
+          return `<span class="prereq-req-chip ${ok ? 'met' : 'unmet'}">${ok ? '<i class="fa-solid fa-check"></i> ' : ''}${escapeHtml(pid)}</span>`;
+        }).join('');
+        prereqHtml = `<span class="prereq-req-label">${isEn ? 'Prerequisites:' : 'المتطلبات:'}</span> ${chips}`;
+      }
+
+      let statusClass = 'locked';
+      let statusText = isEn ? 'Locked' : 'مغلقة';
+      if (c.isPassed) {
+        statusClass = 'passed';
+        statusText = isEn ? 'Passed' : 'مجتازة';
+      } else if (c.missing.length === 0) {
+        statusClass = 'available';
+        statusText = isEn ? 'Available' : 'متاحة';
+      }
+
       return `
         <div class="prereq-course-card ${statusClass}">
           <div class="prereq-course-main">
@@ -1825,6 +2026,7 @@ async function openPrereqModal() {
         </div>
       `;
     }).join('');
+
     return `
       <div class="prereq-level-group">
         <div class="prereq-level-header">
@@ -1899,140 +2101,5 @@ async function predictPrerequisite() {
       btn.disabled = false;
       btn.textContent = 'تحليل';
     }
-  }
-}
-
-/* ===================================================================
-   PERSISTENT CHAT MEMORY MANAGER (SELECTIVE, UPDATABLE & CORRECTABLE)
-   =================================================================== */
-function getMemoryNamespace() {
-  if (state.currentUser && state.currentUser.id) {
-    return `user_${state.currentUser.id}`;
-  }
-  return 'default';
-}
-
-function openMemoryModal() {
-  openModal('memory-modal');
-  loadMemoryItems();
-}
-
-async function loadMemoryItems() {
-  const listEl = document.getElementById('memory-items-list');
-  if (!listEl) return;
-  listEl.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 20px;">جاري التحميل...</div>`;
-
-  try {
-    const ns = encodeURIComponent(getMemoryNamespace());
-    const res = await fetch(`/api/memory?namespace=${ns}`);
-    const data = await res.json();
-    const items = data.items || [];
-
-    if (items.length === 0) {
-      listEl.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 24px;">لا توجد معلومات محفوظة من المحادثات بعد. سيقوم Dalil بحفظ المعلومات المهمة تلقائياً وتجاهل الكلام العابر.</div>`;
-      return;
-    }
-
-    listEl.innerHTML = items.map(item => `
-      <div class="memory-item-card" style="border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-          <span style="font-size: 0.78rem; font-weight: 600; color: #8b5cf6;">[${escapeHtml(item.category)}] ${escapeHtml(item.key)}</span>
-          <div style="display: flex; gap: 6px;">
-            <button type="button" class="icon-btn" onclick="editMemoryItem('${escapeHtml(item.memory_id)}', '${escapeHtml(item.content)}')" title="تعديل / تصحيح">
-              <i class="fa-solid fa-pen-to-square"></i>
-            </button>
-            <button type="button" class="icon-btn" onclick="deleteMemoryItem('${escapeHtml(item.memory_id)}')" style="color: #ef4444;" title="حذف">
-              <i class="fa-solid fa-trash-can"></i>
-            </button>
-          </div>
-        </div>
-        <div style="font-size: 0.92rem;">${escapeHtml(item.content)}</div>
-      </div>
-    `).join('');
-  } catch (err) {
-    listEl.innerHTML = `<div style="color: #ef4444; padding: 12px;">تعذر تحميل الذاكرة: ${escapeHtml(err.message)}</div>`;
-  }
-}
-
-async function addManualMemory() {
-  const keyEl = document.getElementById('memory-new-key');
-  const catEl = document.getElementById('memory-new-cat');
-  const contentEl = document.getElementById('memory-new-content');
-
-  const key = (keyEl ? keyEl.value.trim() : '') || `fact.${Date.now()}`;
-  const category = catEl ? catEl.value : 'fact';
-  const content = contentEl ? contentEl.value.trim() : '';
-
-  if (!content) {
-    showToast('يرجى كتابة المعلومة أولاً', 'error');
-    return;
-  }
-
-  try {
-    const res = await fetch('/api/memory', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        namespace: getMemoryNamespace(),
-        key,
-        category,
-        content
-      })
-    });
-    if (!res.ok) throw new Error('فشل حفظ المعلومة');
-    if (keyEl) keyEl.value = '';
-    if (contentEl) contentEl.value = '';
-    showToast('تم حفظ المعلومة بنجاح', 'success');
-    loadMemoryItems();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-}
-
-async function editMemoryItem(memoryId, oldContent) {
-  const updated = prompt('تعديل / تصحيح المعلومة:', oldContent);
-  if (updated === null || !updated.trim() || updated.trim() === oldContent) return;
-
-  try {
-    const res = await fetch(`/api/memory/${encodeURIComponent(memoryId)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        namespace: getMemoryNamespace(),
-        content: updated.trim()
-      })
-    });
-    if (!res.ok) throw new Error('تعذر تحديث المعلومة');
-    showToast('تم تصحيح المعلومة', 'success');
-    loadMemoryItems();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-}
-
-async function deleteMemoryItem(memoryId) {
-  try {
-    const ns = encodeURIComponent(getMemoryNamespace());
-    const res = await fetch(`/api/memory/${encodeURIComponent(memoryId)}?namespace=${ns}`, {
-      method: 'DELETE'
-    });
-    if (!res.ok) throw new Error('تعذر حذف المعلومة');
-    showToast('تم حذف المعلومة', 'info');
-    loadMemoryItems();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-}
-
-async function clearAllMemories() {
-  if (!confirm('هل تريد مسح جميع المعلومات المحفوظة من المحادثات؟')) return;
-  try {
-    const ns = encodeURIComponent(getMemoryNamespace());
-    const res = await fetch(`/api/memory?namespace=${ns}`, { method: 'DELETE' });
-    if (!res.ok) throw new Error('تعذر مسح الذاكرة');
-    showToast('تم مسح الذاكرة', 'info');
-    loadMemoryItems();
-  } catch (err) {
-    showToast(err.message, 'error');
   }
 }
