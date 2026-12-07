@@ -262,7 +262,6 @@ async def register(data: RegisterRequest):
             lname=lname,
             password=password,
             major=major,
-            email=data.email.strip() if data.email else None,
         )
         access_token = create_access_token({"sub": user_info["user_id"], "student_id": student_id, "username": student_id})
         return {
@@ -278,7 +277,7 @@ async def register(data: RegisterRequest):
                 "Lname": lname,
                 "full_name": user_info["full_name"],
                 "major": user_info["major"],
-                "email": user_info["email"],
+                "email": user_info.get["email"],
             },
         }
     except ValueError as e:
