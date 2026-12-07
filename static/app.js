@@ -620,7 +620,7 @@ function appendMessageToDOM(role, content, animate = true) {
   if (role === 'user') {
     avatar.innerHTML = `<i class="fa-solid fa-graduation-cap"></i>`;
   } else {
-    avatar.innerHTML = `<img src="/assets/unimate_logo.png" alt="Unimate Avatar" onerror="this.onerror=null;this.src='/assets/logo.svg'">`;
+    avatar.innerHTML = `<img src="/assets/Dalil_logo.png" alt="Unimate Avatar">`;
   }
 
   const body = document.createElement('div');
@@ -697,7 +697,7 @@ function showTypingIndicator() {
   row.className = 'message-row assistant-row typing-indicator-row';
   row.innerHTML = `
     <div class="message-avatar assistant-avatar-badge">
-      <img src="/assets/unimate_logo.png" alt="Unimate" onerror="this.onerror=null;this.src='/assets/logo.svg'">
+      <img src="/assets/Dalil_logo.png" alt="Unimate">
     </div>
     <div class="message-body">
       <div class="typing-loader-wrap">
@@ -1346,18 +1346,23 @@ async function saveSettings() {
    =================================================================== */
 let currentGpaScale = 5.0;
 
-async function fetchStudyPlan() {
-  if (Array.isArray(state.studyPlan) && state.studyPlan.length > 0) {
+async function fetchStudyPlan(forceRefresh = false) {
+  if (!forceRefresh && Array.isArray(state.studyPlan) && state.studyPlan.length > 0) {
     return state.studyPlan;
   }
+  state.studyPlanError = null;
   try {
     const res = await fetch('/api/study-plan');
-    if (!res.ok) throw new Error('Failed to load study plan');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     state.studyPlan = Array.isArray(data.courses) ? data.courses : [];
+    if (state.studyPlan.length === 0) {
+      state.studyPlanError = 'empty';
+    }
     return state.studyPlan;
   } catch (err) {
     console.warn('Study plan load error:', err);
+    state.studyPlanError = err.message || 'error';
     return [];
   }
 }
@@ -1967,7 +1972,18 @@ function renderPrereqPlan() {
   if (availEl) availEl.textContent = String(availableCount);
 
   if (courses.length === 0) {
-    container.innerHTML = `<div class="prereq-empty-msg">${isEn ? 'Loading study plan...' : 'جاري تحميل الخطة الدراسية...'}</div>`;
+    let msg = isEn ? 'Loading study plan...' : 'جاري تحميل الخطة الدراسية...';
+    if (state.studyPlanError) {
+      msg = isEn
+        ? 'Could not load the study plan from the server. Make sure Study_Plan.csv and /api/study-plan are deployed.'
+        : 'تعذر تحميل الخطة الدراسية من السيرفر. تأكد من رفع ملفات الخطة وتحديث السيرفر.';
+    }
+    container.innerHTML = `
+      <div class="prereq-empty-msg">
+        <p>${escapeHtml(msg)}</p>
+        ${state.studyPlanError ? `<button type="button" class="prereq-tab-btn active" onclick="openPrereqModal()">${isEn ? 'Retry' : 'إعادة المحاولة'}</button>` : ''}
+      </div>
+    `;
     return;
   }
 
