@@ -277,7 +277,7 @@ async def register(data: RegisterRequest):
                 "Lname": lname,
                 "full_name": user_info["full_name"],
                 "major": user_info["major"],
-                "email": user_info.get["email"],
+                "email": user_info.get("email"),
             },
         }
     except ValueError as e:
