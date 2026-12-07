@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dalil | مساعدك الجامعي الذكي</title>
+  <title>UNIMATE | مساعدك الجامعي الذكي</title>
   
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="/assets/Dalil_logo.png">
+  <link rel="icon" type="image/png" href="/assets/unimate_logo.png">
   <link rel="shortcut icon" href="/assets/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 
@@ -31,7 +31,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=20261207">
 </head>
 <body class="light-mode" id="app-body">
   
@@ -43,9 +43,9 @@
       <!-- Top Brand & New Chat -->
       <div class="sidebar-header">
         <div class="brand-logo-container" onclick="resetToHome()">
-          <img src="/assets/Dalil_logo.png" alt="Dalil Logo" class="brand-logo-img" onerror="this.src='/assets/logo.svg'">
+          <img src="/assets/unimate_logo.png" alt="Unimate Logo" class="brand-logo-img" onerror="this.src='/assets/logo.svg'">
           <div class="brand-text">
-            <span class="brand-name">Dalil</span>
+            <span class="brand-name">UNIMATE</span>
             <span class="brand-tagline" data-i18n="tagline">مساعدك الجامعي الذكي</span>
           </div>
         </div>
@@ -187,9 +187,9 @@
         <!-- Welcome Screen (Visible when chat is empty) -->
         <div class="welcome-screen" id="welcome-screen">
           <div class="welcome-logo-wrapper">
-            <img src="/assets/Dalil_logo.png" alt="Dalil Banner Logo" class="welcome-logo-img" onerror="this.src='/assets/logo.svg'">
+            <img src="/assets/unimate_logo.png" alt="Unimate Banner Logo" class="welcome-logo-img" onerror="this.src='/assets/logo.svg'">
           </div>
-          <h1 class="welcome-title">Dalil</h1>
+          <h1 class="welcome-title">UNIMATE</h1>
           <p class="welcome-subtitle" data-i18n="welcome_sub">مساعدك الجامعي الذكي • رفيقك في مسيرتك الأكاديمية نحو التفوق</p>
           
           <!-- Suggestion Cards Grid -->
@@ -428,7 +428,7 @@
           </div>
 
           <div class="input-disclaimer" data-i18n="disclaimer">
-            قد يخطئ Dalil أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.
+            قد يخطئ Unimate أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.
           </div>
 
         </div>
@@ -652,12 +652,12 @@
       </div>
 
       <div class="modal-body">
-         <div class="prereq-tabs">
+        <div class="prereq-tabs">
           <button type="button" class="prereq-tab-btn active" id="prereq-tab-plan-btn" onclick="switchPrereqTab('plan')" data-i18n="prereq_tab_plan">الخطة الدراسية والمتطلبات</button>
           <button type="button" class="prereq-tab-btn" id="prereq-tab-bert-btn" onclick="switchPrereqTab('bert')" data-i18n="prereq_tab_bert">تحليل نص المتطلب (BERT)</button>
         </div>
 
-       <!-- Tab 1: Study Plan & Pass Tracker -->
+        <!-- Tab 1: Study Plan & Pass Tracker -->
         <div id="prereq-plan-tab" class="prereq-tab-panel">
           <div class="prereq-summary-bar" id="prereq-summary-bar">
             <div class="prereq-stat-pill">
@@ -673,6 +673,7 @@
               <strong id="prereq-available-count">0</strong>
             </div>
           </div>
+
           <div id="prereq-levels-container" class="prereq-levels-container">
             <!-- Populated dynamically by level -->
           </div>
@@ -684,13 +685,14 @@
             <input type="text" id="prereq-input" placeholder="مثال: BIOL 200 أو Concurrent enrollment in PHYS 101" data-i18n-placeholder="prereq_input_ph" onkeydown="if(event.key==='Enter') predictPrerequisite()">
             <button class="primary-btn" id="prereq-submit-btn" onclick="predictPrerequisite()" data-i18n="prereq_analyze_btn">تحليل</button>
           </div>
-          
+
           <div class="prereq-examples">
             <span data-i18n="prereq_examples_label">أمثلة سريعة:</span>
             <button type="button" class="prereq-chip" onclick="fillPrereqExample('BIOL 200')">BIOL 200</button>
             <button type="button" class="prereq-chip" onclick="fillPrereqExample('AGSC 212 or ECON 203')">AGSC 212 or ECON 203</button>
             <button type="button" class="prereq-chip" onclick="fillPrereqExample('Concurrent enrollment in PHYS 101')">Concurrent PHYS 101</button>
           </div>
+
           <div class="prereq-result-card" id="prereq-result-card" style="display: none;">
             <div class="prereq-result-header">
               <span class="prereq-badge" id="prereq-label-badge">before</span>
@@ -712,7 +714,7 @@
         <div class="modal-title-group">
           <i class="fa-solid fa-gear modal-title-icon"></i>
           <div>
-            <h3>إعدادات Dalil وتخصيص الطالب</h3>
+            <h3>إعدادات Unimate وتخصيص الطالب</h3>
             <small>تخصيص التخصص الجامعي وبيانات الحساب الأكاديمي</small>
           </div>
         </div>
@@ -850,6 +852,6 @@
   </audio>
 
   <!-- Application Logic -->
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=20261207"></script>
 </body>
 </html>
