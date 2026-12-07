@@ -1,856 +1,2123 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UNIMATE | مساعدك الجامعي الذكي</title>
-  
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="/assets/Dalil_logo.png">
-  <link rel="apple-touch-icon" href="/assets/Dalil_logo.png">
-
-  <!-- Google Fonts: Tajawal for Arabic, Plus Jakarta Sans for Latin -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
-
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-  <!-- Marked.js for Markdown -->
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-  <!-- Highlight.js for Code Highlighting -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-
-  <!-- KaTeX for Math Equations -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
-
-  <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css?v=20261207_2">
-</head>
-<body class="light-mode" id="app-body">
-  
-  <div class="app-layout">
-    
-    <!-- ==================== SIDEBAR ==================== -->
-    <aside class="sidebar" id="sidebar">
-      
-      <!-- Top Brand & New Chat -->
-      <div class="sidebar-header">
-        <div class="brand-logo-container" onclick="resetToHome()">
-          <img src="/assets/Dalil_logo.png" alt="Unimate Logo" class="brand-logo-img">
-          <div class="brand-text">
-            <span class="brand-name">UNIMATE</span>
-            <span class="brand-tagline" data-i18n="tagline">مساعدك الجامعي الذكي</span>
-          </div>
-        </div>
-        <button class="icon-btn sidebar-close-btn" id="sidebar-close" title="إغلاق القائمة">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <!-- New Chat Button -->
-      <div class="sidebar-action">
-        <button class="new-chat-btn" id="new-chat-btn">
-          <i class="fa-solid fa-plus"></i>
-          <span data-i18n="new_chat">محادثة جديدة</span>
-        </button>
-      </div>
-
-      <!-- University Quick Tools Section -->
-      <div class="sidebar-section">
-        <div class="section-title">
-          <i class="fa-solid fa-graduation-cap"></i>
-          <span data-i18n="uni_tools">أدوات الطالب الجامعي</span>
-        </div>
-        <nav class="tool-nav">
-          <button class="tool-btn" onclick="openGpaModal()">
-            <i class="fa-solid fa-calculator tool-icon gpa-color"></i>
-            <span data-i18n="tool_gpa">حاسبة المعدل (GPA)</span>
-          </button>
-          <button class="tool-btn" onclick="openPomodoroModal()">
-            <i class="fa-solid fa-stopwatch tool-icon pomodoro-color"></i>
-            <span data-i18n="tool_pomodoro">مؤقت بومودورو للمذاكرة</span>
-          </button>
-          <button class="tool-btn" onclick="openPrereqModal()">
-            <i class="fa-solid fa-diagram-project tool-icon prereq-color"></i>
-            <span data-i18n="tool_prereq">محلل المتطلبات السابقة</span>
-          </button>
-        </nav>
-      </div>
-
-      <!-- Chat History Section -->
-      <div class="sidebar-section history-section">
-        <div class="section-title">
-          <i class="fa-solid fa-clock-rotate-left"></i>
-          <span data-i18n="recent_chats">المحادثات السابقة</span>
-        </div>
-        <div class="chat-history-list" id="chat-history-list">
-          <!-- Dynamically populated -->
-        </div>
-      </div>
-
-      <!-- Bottom User & Settings Area -->
-      <div class="sidebar-footer">
-        <div class="footer-actions">
-          <label
-            for="themeToggle"
-            class="themeToggle st-sunMoonThemeToggleBtn"
-            title="تغيير المظهر"
-          >
-            <input type="checkbox" id="themeToggle" class="themeToggleInput" />
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              stroke="none"
-            >
-              <mask id="moon-mask">
-                <rect x="0" y="0" width="20" height="20" fill="white"></rect>
-                <circle cx="11" cy="3" r="8" fill="black"></circle>
-              </mask>
-              <circle
-                class="sunMoon"
-                cx="10"
-                cy="10"
-                r="8"
-                mask="url(#moon-mask)"
-              ></circle>
-              <g>
-                <circle class="sunRay sunRay1" cx="18" cy="10" r="1.5"></circle>
-                <circle class="sunRay sunRay2" cx="14" cy="16.928" r="1.5"></circle>
-                <circle class="sunRay sunRay3" cx="6" cy="16.928" r="1.5"></circle>
-                <circle class="sunRay sunRay4" cx="2" cy="10" r="1.5"></circle>
-                <circle class="sunRay sunRay5" cx="6" cy="3.1718" r="1.5"></circle>
-                <circle class="sunRay sunRay6" cx="14" cy="3.1718" r="1.5"></circle>
-              </g>
-            </svg>
-          </label>
-          <button class="icon-pill-btn" id="lang-toggle-btn" title="تغيير اللغة">
-            <i class="fa-solid fa-globe"></i>
-            <span id="lang-text">English</span>
-          </button>
-        </div>
-
-        <div class="user-profile-pill" onclick="handleUserProfileClick()">
-          <div class="user-avatar">
-            <i class="fa-solid fa-user-graduate"></i>
-          </div>
-          <div class="user-info">
-            <span class="user-name" id="user-display-name" data-i18n="guest_name">طالب جامعي</span>
-            <span class="user-status" id="user-display-major" style="display: none;"></span>
-          </div>
-          <button class="logout-mini-btn" id="logout-mini-btn" onclick="handleLogout(event)" title="تسجيل الخروج" style="display: none;">
-            <i class="fa-solid fa-arrow-right-from-bracket"></i>
-          </button>
-          <i class="fa-solid fa-gear settings-icon" id="settings-mini-icon"></i>
-        </div>
-      </div>
-
-    </aside>
-
-    <!-- Sidebar Overlay for mobile -->
-    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
-
-    <!-- ==================== MAIN CHAT AREA ==================== -->
-    <main class="main-content">
-      
-      <!-- Top Navigation Bar -->
-      <header class="top-nav">
-        <div class="nav-left">
-          <button class="icon-btn" id="sidebar-toggle" title="القائمة الجانبية">
-            <i class="fa-solid fa-bars"></i>
-          </button>
-        </div>
-
-        <div class="nav-right">
-          <!-- Auth / Student Account Button -->
-          <button class="nav-action-btn auth-nav-btn" id="nav-auth-btn" onclick="openAuthModal()" title="تسجيل الدخول / إنشاء حساب">
-            <i class="fa-solid fa-user-lock" id="nav-auth-icon"></i>
-            <span class="btn-label" id="nav-auth-label" data-i18n="login_btn">تسجيل الدخول</span>
-          </button>
-          <button class="button" onclick="clearCurrentChat()" title="حذف المحادثة">
-            <svg viewBox="0 0 448 512" class="svgIcon"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"></path></svg>
-          </button>
-        </div>
-      </header>
-
-      <!-- Chat Messages Container -->
-      <div class="chat-container" id="chat-container">
-        
-        <!-- Welcome Screen (Visible when chat is empty) -->
-        <div class="welcome-screen" id="welcome-screen">
-          <div class="welcome-logo-wrapper">
-            <img src="/assets/Dalil_logo.png" alt="Unimate Banner Logo" class="welcome-logo-img">
-          </div>
-          <h1 class="welcome-title">UNIMATE</h1>
-          <p class="welcome-subtitle" data-i18n="welcome_sub">مساعدك الجامعي الذكي • رفيقك في مسيرتك الأكاديمية نحو التفوق</p>
-          
-          <!-- Suggestion Cards Grid -->
-          <div class="suggestion-cards-grid">
-            
-            <div class="suggestion-card" onclick="sendQuickPrompt('لخص لي هذا النص الأكاديمي في نقاط رئيسية مع المفاهيم الأساسية المستهدفة في الاختبار')">
-              <div class="card-icon"><i class="fa-solid fa-book-open"></i></div>
-              <div class="card-content">
-                <h4 data-i18n="card_1_title">تلخيص محاضرة أو نص</h4>
-                <p data-i18n="card_1_desc">استخراج الأفكار الجوهرية ونقاط التركيز المهمة للاختبارات.</p>
-              </div>
-              <i class="fa-solid fa-arrow-left card-arrow"></i>
-            </div>
-
-            <div class="suggestion-card" onclick="sendQuickPrompt('اشرح لي مفهوم تعقيد الوقت والخوارزميات Big-O Notation كأني طالب سنة أولى جامعة مع أمثلة عملية')">
-              <div class="card-icon"><i class="fa-solid fa-lightbulb"></i></div>
-              <div class="card-content">
-                <h4 data-i18n="card_2_title">شرح مبسط لمفهوم معقد</h4>
-                <p data-i18n="card_2_desc">تبسيط النظريات والقوانين بأمثلة واقعية ملموسة.</p>
-              </div>
-              <i class="fa-solid fa-arrow-left card-arrow"></i>
-            </div>
-
-            <div class="suggestion-card" onclick="sendQuickPrompt('صمم لي جدول مذاكرة مكثف لمدة أسبوع قبل الاختبارات النهائية وفق تقنية بومودورو والتكرار المتباعد')">
-              <div class="card-icon"><i class="fa-solid fa-calendar-check"></i></div>
-              <div class="card-content">
-                <h4 data-i18n="card_3_title">خطة مذاكرة للاختبارات</h4>
-                <p data-i18n="card_3_desc">جدول زمني ذكي لإدارة المواد وضغط الفاينل بكفاءة.</p>
-              </div>
-              <i class="fa-solid fa-arrow-left card-arrow"></i>
-            </div>
-
-            <div class="suggestion-card" onclick="sendQuickPrompt('كيف أوثق مقالة علمية وكتاب إلكتروني بنظام APA 7th Edition مع التوثيق داخل النص والقائمة النهائية؟')">
-              <div class="card-icon"><i class="fa-solid fa-quote-left"></i></div>
-              <div class="card-content">
-                <h4 data-i18n="card_4_title">صياغة مراجع وبحوث APA</h4>
-                <p data-i18n="card_4_desc">توثيق علمي احترافي للأبحاث والواجبات الجامعية.</p>
-              </div>
-              <i class="fa-solid fa-arrow-left card-arrow"></i>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Chat Stream (Populated dynamically) -->
-        <div class="messages-stream" id="messages-stream"></div>
-
-      </div>
-
-      <!-- Input Footer Area -->
-      <footer class="chat-input-wrapper">
-        <div class="chat-input-inner">
-          
-          <!-- Attachment Preview Badge -->
-          <div class="attachment-preview-bar" id="attachment-preview-bar" style="display: none;">
-            <div class="attachment-badge">
-              <i class="fa-solid fa-file-lines"></i>
-              <span id="attachment-filename">lecture_notes.pdf</span>
-              <button class="remove-attachment-btn" onclick="clearAttachment()" title="إزالة الملف">
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Quick Action Badges -->
-          <div class="quick-chips-row">
-            <button class="chip-btn" onclick="insertPromptPrefix(state.language === 'en' ? '/summarize ' : '/تلخيص ')">
-              <i class="fa-solid fa-highlighter"></i> <span data-i18n="chip_summarize">/تلخيص</span>
-            </button>
-            <button class="chip-btn" onclick="insertPromptPrefix(state.language === 'en' ? '/explain ' : '/شرح ')">
-              <i class="fa-solid fa-brain"></i> <span data-i18n="chip_explain">/شرح</span>
-            </button>
-            <button class="chip-btn" onclick="insertPromptPrefix(state.language === 'en' ? '/quiz ' : '/كويز ')">
-              <i class="fa-solid fa-circle-question"></i> <span data-i18n="chip_quiz">/كويز</span>
-            </button>
-            <button class="chip-btn" onclick="insertPromptPrefix(state.language === 'en' ? '/APA_cite ' : '/توثيق_APA ')">
-              <i class="fa-solid fa-bookmark"></i> <span data-i18n="chip_apa">/توثيق_APA</span>
-            </button>
-            <button class="chip-btn" onclick="insertPromptPrefix(state.language === 'en' ? '/solve ' : '/حل_مسألة ')">
-              <i class="fa-solid fa-square-root-variable"></i> <span data-i18n="chip_solve">/حل_مسألة</span>
-            </button>
-          </div>
-
-          <!-- File Upload Input (hidden) -->
-          <input type="file" id="file-upload-input" style="display: none;" accept=".txt,.pdf,.docx,.md,.csv,.py,.json,.png,.jpg,.jpeg,.webp,.bmp,.tiff,.tif" onchange="handleFileUpload(event)">
-
-          <!-- Main Input Capsule -->
-          <div class="container-ia-chat" dir="ltr">
-            <input
-              type="checkbox"
-              name="input-voice"
-              id="input-voice"
-              class="input-voice"
-              style="display:none"
-              onchange="handleVoiceCheckboxToggle(this)"
-            />
-            <input
-              type="text"
-              name="input-text"
-              id="user-input"
-              placeholder="اكتب سؤالك، واجبك، أو الصق محتوى المحاضرة هنا... (Enter للإرسال)"
-              data-i18n-placeholder="input_placeholder"
-              class="input-text"
-              dir="auto"
-              required=""
-              title=""
-              onkeydown="handleTextareaKeydown(event)"
-            />
-            <input
-              type="checkbox"
-              name="input-files"
-              id="input-files"
-              class="input-files"
-              style="display:none"
-            />
-            <div class="container-upload-files">
-              <svg
-                class="upload-file"
-                onclick="document.getElementById('file-upload-input').click()"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-              >
-                <g fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="13" r="3"></circle>
-                  <path
-                    d="M9.778 21h4.444c3.121 0 4.682 0 5.803-.735a4.4 4.4 0 0 0 1.226-1.204c.749-1.1.749-2.633.749-5.697s0-4.597-.749-5.697a4.4 4.4 0 0 0-1.226-1.204c-.72-.473-1.622-.642-3.003-.702c-.659 0-1.226-.49-1.355-1.125A2.064 2.064 0 0 0 13.634 3h-3.268c-.988 0-1.839.685-2.033 1.636c-.129.635-.696 1.125-1.355 1.125c-1.38.06-2.282.23-3.003.702A4.4 4.4 0 0 0 2.75 7.667C2 8.767 2 10.299 2 13.364s0 4.596.749 5.697c.324.476.74.885 1.226 1.204C5.096 21 6.657 21 9.778 21Z"
-                  ></path>
-                </g>
-              </svg>
-              <svg
-                class="upload-file"
-                onclick="document.getElementById('file-upload-input').click()"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-              >
-                <g
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                >
-                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
-                  <circle cx="9" cy="9" r="2"></circle>
-                  <path d="m21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
-                </g>
-              </svg>
-              <svg
-                class="upload-file"
-                onclick="document.getElementById('file-upload-input').click()"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="m6 14l1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
-                ></path>
-              </svg>
-            </div>
-            <label for="input-files" class="label-files" onclick="event.preventDefault(); document.getElementById('file-upload-input').click();">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M5 12h14m-7-7v14"
-                ></path>
-              </svg>
-            </label>
-            <label for="input-voice" class="label-voice" id="mic-btn">
-              <svg
-                class="icon-voice"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-width="2"
-                  d="M12 4v16m4-13v10M8 7v10m12-6v2M4 11v2"
-                ></path>
-              </svg>
-              <div class="ai">
-                <div class="container">
-                  <div class="c c4"></div>
-                  <div class="c c1"></div>
-                  <div class="c c2"></div>
-                  <div class="c c3"></div>
-                  <div class="rings"></div>
-                </div>
-
-                <div class="glass"></div>
-              </div>
-              <div class="text-voice">
-                <p>Conversation Started</p>
-                <p>Press to cancel the conversation</p>
-              </div>
-            </label>
-            <label for="user-input" class="label-text" id="send-btn" onclick="event.preventDefault(); handleSendMessage();">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="m5 12l7-7l7 7m-7 7V5"
-                ></path>
-              </svg>
-            </label>
-          </div>
-
-          <div class="input-disclaimer" data-i18n="disclaimer">
-            قد يخطئ Unimate أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.
-          </div>
-
-        </div>
-      </footer>
-
-    </main>
-
-  </div>
-
-
-  <!-- ==================== MODALS ==================== -->
-
-  <!-- 1. GPA Calculator Modal -->
-  <div class="modal-overlay" id="gpa-modal">
-    <div class="modal-box gpa-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-calculator modal-title-icon gpa-color"></i>
-          <div>
-            <h3 data-i18n="gpa_modal_title">حاسبة المعدل الجامعي الذكية</h3>
-            <small data-i18n="gpa_modal_sub">حساب المعدل الفصلي والتراكمي مع تقدير مرتبة الشرف</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('gpa-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="gpa-scale-toggle">
-          <label data-i18n="gpa_scale_label">نظام السلم الأكاديمي:</label>
-          <div class="scale-options">
-            <button class="scale-btn active" id="scale-5-btn" onclick="setGpaScale(5.0)" data-i18n="gpa_scale_5">من 5.0 (نظام الجامعات السعودية)</button>
-            <button class="scale-btn" id="scale-4-btn" onclick="setGpaScale(4.0)" data-i18n="gpa_scale_4">من 4.0 (النظام الدولي)</button>
-          </div>
-        </div>
-
-        <div class="gpa-prior-inputs">
-          <div class="input-field">
-            <label data-i18n="gpa_prev_label">المعدل التراكمي السابق (إن وجد):</label>
-            <input type="number" id="prev-gpa" step="0.01" min="0" max="5.0" placeholder="مثلاً: 4.25" data-i18n-placeholder="gpa_prev_ph">
-          </div>
-          <div class="input-field">
-            <label data-i18n="gpa_prev_credits_label">عدد الساعات المكتسبة السابقة:</label>
-            <input type="number" id="prev-credits" step="1" min="0" placeholder="مثلاً: 60" data-i18n-placeholder="gpa_prev_credits_ph">
-          </div>
-        </div>
-
-        <div class="courses-table-wrapper">
-          <table class="courses-table" id="courses-table">
-            <thead>
-              <tr>
-                <th data-i18n="gpa_col_name">اسم المقرر</th>
-                <th data-i18n="gpa_col_credits">الساعات (Credits)</th>
-                <th data-i18n="gpa_col_grade">الدرجة المتوقعة</th>
-                <th data-i18n="gpa_col_action">إجراء</th>
-              </tr>
-            </thead>
-            <tbody id="courses-tbody">
-              <!-- Course rows -->
-            </tbody>
-          </table>
-        </div>
-
-        <button class="add-course-btn" onclick="addCourseRow()">
-          <i class="fa-solid fa-plus"></i> <span data-i18n="gpa_add_course">إضافة مقرر دراسي جديد</span>
-        </button>
-
-        <!-- GPA Results Banner -->
-        <div class="gpa-result-banner" id="gpa-result-banner" style="display: none;">
-          <div class="gpa-stat">
-            <span class="stat-label" data-i18n="gpa_res_sem">المعدل الفصلي</span>
-            <span class="stat-value" id="res-sem-gpa">--</span>
-          </div>
-          <div class="gpa-stat">
-            <span class="stat-label" data-i18n="gpa_res_cum">المعدل التراكمي الجديد</span>
-            <span class="stat-value highlight" id="res-cum-gpa">--</span>
-          </div>
-          <div class="gpa-stat full-width">
-            <span class="stat-label" data-i18n="gpa_res_standing">التقدير الأكاديمي</span>
-            <span class="stat-value standing-badge" id="res-standing">--</span>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="modal-footer">
-        <button class="modal-btn secondary-btn" onclick="closeModal('gpa-modal')" data-i18n="close_btn">إغلاق</button>
-        <button class="modal-btn primary-btn" onclick="calculateGPA()" data-i18n="gpa_calc_btn">احسب المعدل الآن</button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 2. Pomodoro Study Timer Modal -->
-  <div class="modal-overlay" id="pomodoro-modal">
-    <div class="modal-box pomodoro-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-stopwatch modal-title-icon pomodoro-color"></i>
-          <div>
-            <h3>مؤقت بومودورو للتركيز والمذاكرة</h3>
-            <small>جلسات تركيز 25 دقيقة مع استراحة 5 دقائق لتعزيز الإنتاجية</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('pomodoro-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body text-center">
-        <div class="pomo-mode-tabs">
-          <button class="pomo-tab active" id="pomo-work-tab" onclick="setPomodoroMode('work')">جلسة مذاكرة (25 د)</button>
-          <button class="pomo-tab" id="pomo-short-tab" onclick="setPomodoroMode('short')">استراحة قصيرة (5 د)</button>
-          <button class="pomo-tab" id="pomo-long-tab" onclick="setPomodoroMode('long')">استراحة طويلة (15 د)</button>
-        </div>
-
-        <div class="timer-display-circle">
-          <div class="timer-time" id="timer-display">25:00</div>
-          <div class="timer-status" id="timer-status-text">جاهز للمذاكرة والتركيز</div>
-        </div>
-
-        <div class="timer-controls">
-          <button class="timer-action-btn primary" id="timer-toggle-btn" onclick="togglePomodoro()">
-            <i class="fa-solid fa-play"></i> <span id="timer-btn-text">ابدأ الجلسة</span>
-          </button>
-          <button class="timer-action-btn secondary" onclick="resetPomodoro()">
-            <i class="fa-solid fa-rotate-right"></i> إعادة ضبط
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 3. Flashcards Modal -->
-  <div class="modal-overlay" id="flashcards-modal">
-    <div class="modal-box flashcards-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-layer-group modal-title-icon flash-color"></i>
-          <div>
-            <h3>بطاقات الاستذكار التفاعلية (Flashcards)</h3>
-            <small>اختبر حفظك واستيعابك للمفاهيم عبر تقليب البطاقات</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('flashcards-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="flashcard-topic-bar">
-          <input type="text" id="flashcard-topic-input" placeholder="اكتب موضوع البطاقات (مثلاً: شبكات الحاسب، قانون دستوري، كيمياء عضوية)...">
-          <button class="primary-btn" onclick="requestFlashcards()">توليد بطاقات</button>
-        </div>
-
-        <div class="flashcard-container" id="flashcard-deck" onclick="flipFlashcard()">
-          <div class="flashcard-inner" id="flashcard-inner">
-            <div class="flashcard-front">
-              <span class="card-hint">اضغط لقلب البطاقة ومعرفة الإجابة 🔄</span>
-              <span class="card-badge" id="fc-category">مفهوم أساسي</span>
-              <p class="card-text" id="fc-question">جاري تجهيز أول بطاقة استذكار لك...</p>
-            </div>
-            <div class="flashcard-back">
-              <span class="card-hint">اضغط للعودة إلى السؤال 🔄</span>
-              <span class="card-badge success">الشرح والإجابة النموذجية</span>
-              <p class="card-text" id="fc-answer">اضغط على زر التوليد بالأعلى للحصول على بطاقات مخصصة لمقررك.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="flashcard-nav">
-          <button class="icon-btn" onclick="prevFlashcard()"><i class="fa-solid fa-arrow-right"></i> السابق</button>
-          <span class="flashcard-counter" id="fc-counter">1 / 4</span>
-          <button class="icon-btn" onclick="nextFlashcard()">التالي <i class="fa-solid fa-arrow-left"></i></button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 4. Practice Quiz Modal -->
-  <div class="modal-overlay" id="quiz-modal">
-    <div class="modal-box quiz-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-clipboard-question modal-title-icon quiz-color"></i>
-          <div>
-            <h3>صانع الاختبارات التدريبية (Practice Quiz)</h3>
-            <small>أسئلة تدريبية تحاكي اختبارات الجامعة مع التصحيح الفوري</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('quiz-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="quiz-topic-bar">
-          <input type="text" id="quiz-topic-input" placeholder="اكتب موضوع الاختبار التجريبي...">
-          <button class="primary-btn" onclick="requestQuiz()">إنشاء الاختبار</button>
-        </div>
-
-        <div class="quiz-questions-list" id="quiz-questions-list">
-          <!-- Quiz questions loaded dynamically -->
-        </div>
-
-        <div class="quiz-score-banner" id="quiz-score-banner" style="display: none;">
-          <h4>نتيجتك في الاختبار: <span id="quiz-score-display">0 / 3</span></h4>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 4b. Prerequisite Classifier & Study Plan Modal -->
-  <div class="modal-overlay" id="prereq-modal">
-    <div class="modal-box prereq-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-diagram-project modal-title-icon prereq-color"></i>
-          <div>
-            <h3 data-i18n="prereq_modal_title">محلل المتطلبات السابقة للمواد</h3>
-            <small data-i18n="prereq_modal_sub">متابعة الخطة الدراسية واجتياز المواد ومعرفة المتاح للتسجيل</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('prereq-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="prereq-tabs">
-          <button type="button" class="prereq-tab-btn active" id="prereq-tab-plan-btn" onclick="switchPrereqTab('plan')" data-i18n="prereq_tab_plan">الخطة الدراسية والمتطلبات</button>
-          <button type="button" class="prereq-tab-btn" id="prereq-tab-bert-btn" onclick="switchPrereqTab('bert')" data-i18n="prereq_tab_bert">تحليل نص المتطلب (BERT)</button>
-        </div>
-
-        <!-- Tab 1: Study Plan & Pass Tracker -->
-        <div id="prereq-plan-tab" class="prereq-tab-panel">
-          <div class="prereq-summary-bar" id="prereq-summary-bar">
-            <div class="prereq-stat-pill">
-              <span data-i18n="prereq_stat_total">إجمالي المواد:</span>
-              <strong id="prereq-total-count">0</strong>
-            </div>
-            <div class="prereq-stat-pill passed">
-              <span data-i18n="prereq_stat_passed">المجتازة:</span>
-              <strong id="prereq-passed-count">0</strong>
-            </div>
-            <div class="prereq-stat-pill available">
-              <span data-i18n="prereq_stat_available">المتاحة الآن:</span>
-              <strong id="prereq-available-count">0</strong>
-            </div>
-          </div>
-
-          <div id="prereq-levels-container" class="prereq-levels-container">
-            <!-- Populated dynamically by level -->
-          </div>
-        </div>
-
-        <!-- Tab 2: Local BERT Classifier -->
-        <div id="prereq-bert-tab" class="prereq-tab-panel" style="display: none;">
-          <div class="quiz-topic-bar">
-            <input type="text" id="prereq-input" placeholder="مثال: BIOL 200 أو Concurrent enrollment in PHYS 101" data-i18n-placeholder="prereq_input_ph" onkeydown="if(event.key==='Enter') predictPrerequisite()">
-            <button class="primary-btn" id="prereq-submit-btn" onclick="predictPrerequisite()" data-i18n="prereq_analyze_btn">تحليل</button>
-          </div>
-
-          <div class="prereq-examples">
-            <span data-i18n="prereq_examples_label">أمثلة سريعة:</span>
-            <button type="button" class="prereq-chip" onclick="fillPrereqExample('BIOL 200')">BIOL 200</button>
-            <button type="button" class="prereq-chip" onclick="fillPrereqExample('AGSC 212 or ECON 203')">AGSC 212 or ECON 203</button>
-            <button type="button" class="prereq-chip" onclick="fillPrereqExample('Concurrent enrollment in PHYS 101')">Concurrent PHYS 101</button>
-          </div>
-
-          <div class="prereq-result-card" id="prereq-result-card" style="display: none;">
-            <div class="prereq-result-header">
-              <span class="prereq-badge" id="prereq-label-badge">before</span>
-              <span class="prereq-confidence" id="prereq-confidence">97.7%</span>
-            </div>
-            <p class="prereq-desc" id="prereq-label-desc"></p>
-            <div class="prereq-probs" id="prereq-probs-list"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 5. Settings Modal (University Major & Student Profile) -->
-  <div class="modal-overlay" id="settings-modal">
-    <div class="modal-box settings-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-gear modal-title-icon"></i>
-          <div>
-            <h3>إعدادات Unimate وتخصيص الطالب</h3>
-            <small>تخصيص التخصص الجامعي وبيانات الحساب الأكاديمي</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('settings-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        
-        <!-- Account Status Card -->
-        <div class="student-profile-card" id="settings-profile-card">
-          <div class="profile-avatar">
-            <i class="fa-solid fa-user-graduate"></i>
-          </div>
-          <div class="profile-details">
-            <h4 id="settings-student-name">طالب جامعي</h4>
-            <span class="profile-username" id="settings-student-username">@student</span>
-            <span class="sql-badge"><i class="fa-solid fa-circle-check" style="color: #10b981;"></i> حساب طالب نشط</span>
-          </div>
-        </div>
-
-        <div class="settings-group">
-          <label>التخصص الجامعي:</label>
-          <select id="setting-major" class="settings-select">
-            <option value="الذكاء الاصطناعي">الذكاء الاصطناعي (AI)</option>
-          </select>
-          <small class="helper-text"><i class="fa-solid fa-circle-check" style="color: #10b981;"></i> يتم حفظ وتحديث التخصص مباشرة في ملفك الدراسي.</small>
-        </div>
-
-      </div>
-
-      <div class="modal-footer">
-        <button class="modal-btn secondary-btn" onclick="closeModal('settings-modal')">إلغاء</button>
-        <button class="modal-btn primary-btn" onclick="saveSettings()">حفظ التفضيلات</button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 6. Authentication Modal (Login & Register) -->
-  <div class="modal-overlay" id="auth-modal">
-    <div class="modal-box auth-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-id-card modal-title-icon" style="color: var(--brand-teal);"></i>
-          <div>
-            <h3 id="auth-modal-title">تسجيل دخول الطالب الجامعي</h3>
-            <small>تسجيل الدخول إلى حساب الطالب الجامعي</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('auth-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        
-        <!-- Auth Tabs (Login vs Register) -->
-        <div class="auth-tabs">
-          <button class="auth-tab-btn active" id="tab-login-btn" onclick="switchAuthTab('login')">
-            <i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول
-          </button>
-          <button class="auth-tab-btn" id="tab-register-btn" onclick="switchAuthTab('register')">
-            <i class="fa-solid fa-user-plus"></i> إنشاء حساب جديد
-          </button>
-        </div>
-
-        <!-- Alert Notification Box -->
-        <div class="auth-alert" id="auth-alert" style="display: none;"></div>
-
-        <!-- Login Form -->
-        <form id="login-form" onsubmit="submitLogin(event)">
-          <div class="settings-group">
-            <label>الرقم الجامعي:</label>
-            <input type="text" id="login-student-id" class="settings-input" placeholder="مثلاً: 4410123" maxlength="7" inputmode="numeric" pattern="\d{7}" required autocomplete="username">
-          </div>
-          <div class="settings-group">
-            <label>كلمة المرور:</label>
-            <input type="password" id="login-password" class="settings-input" placeholder="••••••••" required autocomplete="current-password">
-          </div>
-          <button type="submit" class="modal-btn primary-btn auth-submit-btn" id="login-submit-btn">
-            <i class="fa-solid fa-arrow-right-to-bracket"></i> دخول إلى الحساب
-          </button>
-        </form>
-
-        <!-- Register Form -->
-        <form id="register-form" onsubmit="submitRegister(event)" style="display: none;">
-          <div class="settings-group">
-            <label>الرقم الجامعي:</label>
-            <input type="text" id="reg-student-id" class="settings-input" placeholder="مثلاً: 4410123" maxlength="7" inputmode="numeric" pattern="\d{7}" required>
-          </div>
-          <div class="settings-group">
-            <label>الاسم الثلاثي للطالب:</label>
-            <input type="text" id="reg-fullname" class="settings-input" placeholder="مثلاً: محمد عبدالله العلي" maxlength="30" required>
-          </div>
-          <div class="settings-group">
-            <label>التخصص الجامعي:</label>
-            <select id="reg-major" class="settings-select">
-              <option value="الذكاء الاصطناعي">الذكاء الاصطناعي (AI)</option>
-            </select>
-          </div>
-          <div class="settings-group">
-            <label>كلمة المرور:</label>
-            <input type="password" id="reg-password" class="settings-input" placeholder="••••••••" required autocomplete="new-password">
-          </div>
-          <button type="submit" class="modal-btn primary-btn auth-submit-btn" id="register-submit-btn">
-            <i class="fa-solid fa-user-check"></i> إنشاء الحساب والبدء الآن
-          </button>
-        </form>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- Modern Toast Notifications Container -->
-  <div id="toast-container" class="toast-container"></div>
-
-  <!-- 7. Modern Delete Confirmation Modal -->
-  <div class="modal-overlay" id="confirm-delete-modal">
-    <div class="modal-box confirm-delete-box">
-      <div class="confirm-delete-icon-wrap">
+/**
+ * UNIMATE - Front-end Application Controller
+ * Handles Chat, History, Voice, Markdown, GPA, Pomodoro, Flashcards & Quiz
+ */
+
+// Global State
+const state = {
+  currentChatId: null,
+  chats: {}, // { id: { title, messages: [{ role, content, timestamp }] } }
+  major: 'علوم الحاسب وتقنية المعلومات',
+  token: localStorage.getItem('unimate_token') || null,
+  currentUser: null,
+  language: 'ar',
+  theme: 'light',
+  attachedFile: null,
+  isGenerating: false,
+  speechSynth: window.speechSynthesis || null,
+  recognition: null,
+  isRecording: false,
+  studyPlan: [],
+  passedCourses: []
+};
+
+// Pomodoro State
+let pomoTimer = null;
+let pomoSeconds = 25 * 60;
+let pomoMode = 'work'; // work, short, long
+let pomoRunning = false;
+
+// Flashcards State
+let currentDeck = [];
+let currentCardIndex = 0;
+
+// Quiz State
+let currentQuiz = [];
+let quizAnswers = {};
+
+// Translations Dictionary
+const i18n = {
+  ar: {
+    tagline: 'مساعدك الجامعي الذكي',
+    new_chat: 'محادثة جديدة',
+    uni_tools: 'أدوات الطالب الجامعي',
+    tool_gpa: 'حاسبة المعدل (GPA)',
+    tool_pomodoro: 'مؤقت بومودورو للمذاكرة',
+    tool_flashcards: 'بطاقات الاستذكار (Flashcards)',
+    tool_quiz: 'اختبار تجريبي (Quiz)',
+    tool_prereq: 'محلل المتطلبات السابقة',
+    recent_chats: 'المحادثات السابقة',
+    no_recent_chats: 'لا توجد محادثات سابقة',
+    guest_name: 'طالب جامعي',
+    login_btn: 'تسجيل الدخول',
+    chip_summarize: '/تلخيص',
+    chip_explain: '/شرح',
+    chip_quiz: '/كويز',
+    chip_apa: '/توثيق_APA',
+    chip_solve: '/حل_مسألة',
+    dark_mode: 'الوضع الداكن',
+    light_mode: 'الوضع الفاتح',
+    clear_chat: 'مسح',
+    export: 'تصدير',
+    welcome_sub: 'مساعدك الجامعي الذكي • رفيقك في مسيرتك الأكاديمية نحو التفوق',
+    card_1_title: 'تلخيص محاضرة أو نص',
+    card_1_desc: 'استخراج الأفكار الجوهرية ونقاط التركيز المهمة للاختبارات.',
+    card_2_title: 'شرح مبسط لمفهوم معقد',
+    card_2_desc: 'تبسيط النظريات والقوانين بأمثلة واقعية ملموسة.',
+    card_3_title: 'خطة مذاكرة للاختبارات',
+    card_3_desc: 'جدول زمني ذكي لإدارة المواد وضغط الفاينل بكفاءة.',
+    card_4_title: 'صياغة مراجع وبحوث APA',
+    card_4_desc: 'توثيق علمي احترافي للأبحاث والواجبات الجامعية.',
+    input_placeholder: 'اكتب سؤالك، واجبك، أو الصق محتوى المحاضرة هنا... (Enter للإرسال)',
+    disclaimer: 'قد يخطئ Unimate أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.',
+    copied: 'تم النسخ!',
+    copy: 'نسخ',
+    close_btn: 'إغلاق',
+    gpa_modal_title: 'حاسبة المعدل الجامعي الذكية',
+    gpa_modal_sub: 'حساب المعدل الفصلي والتراكمي مع تقدير مرتبة الشرف',
+    gpa_scale_label: 'نظام السلم الأكاديمي:',
+    gpa_scale_5: 'من 5.0 (نظام الجامعات السعودية)',
+    gpa_scale_4: 'من 4.0 (النظام الدولي)',
+    gpa_prev_label: 'المعدل التراكمي السابق (إن وجد):',
+    gpa_prev_ph: 'مثلاً: 4.25',
+    gpa_prev_credits_label: 'عدد الساعات المكتسبة السابقة:',
+    gpa_prev_credits_ph: 'مثلاً: 60',
+    gpa_col_name: 'اسم المقرر',
+    gpa_col_credits: 'الساعات (Credits)',
+    gpa_col_grade: 'الدرجة المتوقعة',
+    gpa_col_action: 'إجراء',
+    gpa_add_course: 'إضافة مقرر دراسي جديد',
+    gpa_res_sem: 'المعدل الفصلي',
+    gpa_res_cum: 'المعدل التراكمي الجديد',
+    gpa_res_standing: 'التقدير الأكاديمي',
+    gpa_calc_btn: 'احسب المعدل الآن',
+    gpa_empty_hint: 'سجّل دخولك لتحميل مواد خطتك الدراسية تلقائياً، أو أضف مقرراً يدوياً.',
+    prereq_modal_title: 'محلل المتطلبات السابقة للمواد',
+    prereq_modal_sub: 'متابعة الخطة الدراسية واجتياز المواد ومعرفة المتاح للتسجيل',
+    prereq_tab_plan: 'الخطة الدراسية والمتطلبات',
+    prereq_tab_bert: 'تحليل نص المتطلب (BERT)',
+    prereq_stat_total: 'إجمالي المواد:',
+    prereq_stat_passed: 'المجتازة:',
+    prereq_stat_available: 'المتاحة الآن:',
+    prereq_input_ph: 'مثال: BIOL 200 أو Concurrent enrollment in PHYS 101',
+    prereq_analyze_btn: 'تحليل',
+    prereq_examples_label: 'أمثلة سريعة:'
+  },
+  en: {
+    tagline: 'Your smart university assistant',
+    new_chat: 'New Chat',
+    uni_tools: 'University Tools',
+    tool_gpa: 'GPA Calculator',
+    tool_pomodoro: 'Study Pomodoro Timer',
+    tool_flashcards: 'Flashcards',
+    tool_quiz: 'Practice Quiz',
+    tool_prereq: 'Prerequisites Analyzer',
+    recent_chats: 'Recent Chats',
+    no_recent_chats: 'No recent chats',
+    guest_name: 'University Student',
+    login_btn: 'Login',
+    chip_summarize: '/summarize',
+    chip_explain: '/explain',
+    chip_quiz: '/quiz',
+    chip_apa: '/APA_cite',
+    chip_solve: '/solve',
+    dark_mode: 'Dark Mode',
+    light_mode: 'Light Mode',
+    clear_chat: 'Clear',
+    export: 'Export',
+    welcome_sub: 'Your smart university assistant • Your companion on the road to academic excellence',
+    card_1_title: 'Summarize Lecture or Notes',
+    card_1_desc: 'Extract key concepts, definitions, and high-yield exam takeaways.',
+    card_2_title: 'Explain Complex Concept',
+    card_2_desc: 'Break down theories and formulas into intuitive step-by-step logic.',
+    card_3_title: 'Finals Study Plan',
+    card_3_desc: 'Intelligent schedule based on active recall and spaced repetition.',
+    card_4_title: 'APA 7th Research Citations',
+    card_4_desc: 'Accurate formatting for academic bibliographies and in-text cites.',
+    input_placeholder: 'Ask a question, paste lecture slides, or describe your assignment... (Enter to send)',
+    disclaimer: 'Unimate may produce errors. Always verify with official course syllabi and scholarly textbooks.',
+    copied: 'Copied!',
+    copy: 'Copy',
+    close_btn: 'Close',
+    gpa_modal_title: 'Smart University GPA Calculator',
+    gpa_modal_sub: 'Calculate semester & cumulative GPA with academic standing',
+    gpa_scale_label: 'GPA Scale:',
+    gpa_scale_5: '5.0 Scale (Saudi Universities)',
+    gpa_scale_4: '4.0 Scale (International)',
+    gpa_prev_label: 'Previous Cumulative GPA (optional):',
+    gpa_prev_ph: 'e.g. 4.25',
+    gpa_prev_credits_label: 'Previous Earned Credits:',
+    gpa_prev_credits_ph: 'e.g. 60',
+    gpa_col_name: 'Course Name',
+    gpa_col_credits: 'Credits',
+    gpa_col_grade: 'Expected Grade',
+    gpa_col_action: 'Action',
+    gpa_add_course: 'Add New Course',
+    gpa_res_sem: 'Semester GPA',
+    gpa_res_cum: 'New Cumulative GPA',
+    gpa_res_standing: 'Academic Standing',
+    gpa_calc_btn: 'Calculate GPA Now',
+    gpa_empty_hint: 'Log in to automatically load your study plan courses, or add a course manually.',
+    prereq_modal_title: 'Prerequisites Analyzer',
+    prereq_modal_sub: 'Track your study plan, mark passed courses, and check course eligibility',
+    prereq_tab_plan: 'Study Plan & Prerequisites',
+    prereq_tab_bert: 'Text Analyzer (BERT)',
+    prereq_stat_total: 'Total Courses:',
+    prereq_stat_passed: 'Passed:',
+    prereq_stat_available: 'Available Now:',
+    prereq_input_ph: 'e.g. BIOL 200 or Concurrent enrollment in PHYS 101',
+    prereq_analyze_btn: 'Analyze',
+    prereq_examples_label: 'Quick examples:'
+  }
+};
+
+/* ===================================================================
+   INITIALIZATION
+   =================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  loadStoredPreferences();
+  initChatHistory();
+  initMarkedRenderer();
+  initSpeechRecognition();
+  setupSidebarEventListeners();
+  clearGpaCourses();
+
+  // Populate first flashcard deck
+  requestFlashcards("أساسيات التخصص الجامعي");
+});
+
+async function loadStoredPreferences() {
+  const savedTheme = localStorage.getItem('unimate_theme') || 'light';
+  setTheme(savedTheme);
+
+  const savedLang = localStorage.getItem('unimate_lang') || 'ar';
+  setLanguage(savedLang);
+
+  const savedMajor = localStorage.getItem('unimate_major') || 'علوم الحاسب وتقنية المعلومات';
+  setMajor(savedMajor);
+
+  // Check SQL authentication
+  if (state.token) {
+    try {
+      const res = await fetch('/api/auth/me', {
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) {
+          updateAuthUI(data.user);
+          return;
+        }
+      } else {
+        // Token expired or invalid
+        localStorage.removeItem('unimate_token');
+        state.token = null;
+      }
+    } catch (e) {
+      console.warn('Could not verify session with SQL backend', e);
+    }
+  }
+
+  // Guest / unauthenticated fallback
+  updateAuthUI(null);
+}
+
+function setMajor(major) {
+  state.major = major;
+  localStorage.setItem('unimate_major', major);
+
+  const navMajorVal = document.getElementById('nav-major-value');
+  if (navMajorVal) navMajorVal.textContent = major;
+
+  const settingSelect = document.getElementById('setting-major');
+  if (settingSelect) settingSelect.value = major;
+}
+
+function initMarkedRenderer() {
+  if (window.marked) {
+    marked.setOptions({
+      highlight: function (code, lang) {
+        if (window.hljs) {
+          const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+          return hljs.highlight(code, { language }).value;
+        }
+        return code;
+      },
+      breaks: true,
+      gfm: true
+    });
+  }
+}
+
+/* ===================================================================
+   CHAT MANAGEMENT
+   =================================================================== */
+function initChatHistory() {
+  const stored = localStorage.getItem('unimate_chats');
+  if (stored) {
+    try {
+      state.chats = JSON.parse(stored);
+    } catch (e) {
+      state.chats = {};
+    }
+  }
+
+  const chatIds = Object.keys(state.chats);
+  if (chatIds.length > 0) {
+    // Load most recent
+    loadChat(chatIds[chatIds.length - 1]);
+  } else {
+    resetToHome();
+  }
+
+  renderChatHistoryList();
+}
+
+function saveChatsToStorage() {
+  localStorage.setItem('unimate_chats', JSON.stringify(state.chats));
+  renderChatHistoryList();
+}
+
+function resetToHome() {
+  state.currentChatId = null;
+  const welcome = document.getElementById('welcome-screen');
+  const stream = document.getElementById('messages-stream');
+  if (welcome) welcome.style.display = 'block';
+  if (stream) stream.innerHTML = '';
+  document.querySelectorAll('.chat-history-item').forEach(el => el.classList.remove('active'));
+}
+
+function createNewChat(initialMessage = '') {
+  const newId = 'chat_' + Date.now();
+  const title = initialMessage ? initialMessage.slice(0, 30) + '...' : (state.language === 'ar' ? 'محادثة جامعية جديدة' : 'New Study Session');
+
+  state.chats[newId] = {
+    id: newId,
+    title: title,
+    mode: state.activeMode,
+    createdAt: new Date().toISOString(),
+    messages: []
+  };
+
+  state.currentChatId = newId;
+  saveChatsToStorage();
+  loadChat(newId);
+  return newId;
+}
+
+function loadChat(chatId) {
+  if (!state.chats[chatId]) return;
+  state.currentChatId = chatId;
+
+  const chat = state.chats[chatId];
+  const welcome = document.getElementById('welcome-screen');
+  const stream = document.getElementById('messages-stream');
+
+  if (chat.messages && chat.messages.length > 0) {
+    if (welcome) welcome.style.display = 'none';
+    if (stream) {
+      stream.innerHTML = '';
+      chat.messages.forEach(msg => appendMessageToDOM(msg.role, msg.content, false));
+      scrollToBottom();
+    }
+  } else {
+    if (welcome) welcome.style.display = 'block';
+    if (stream) stream.innerHTML = '';
+  }
+
+  renderChatHistoryList();
+}
+
+function renderChatHistoryList() {
+  const listEl = document.getElementById('chat-history-list');
+  if (!listEl) return;
+
+  listEl.innerHTML = '';
+  const chatIds = Object.keys(state.chats).reverse();
+
+  if (chatIds.length === 0) {
+    listEl.innerHTML = `<div style="padding: 10px; font-size: 0.8rem; color: var(--text-muted); text-align: center;">${i18n[state.language]?.no_recent_chats || 'لا توجد محادثات سابقة'}</div>`;
+    return;
+  }
+
+  chatIds.forEach(id => {
+    const chat = state.chats[id];
+    const item = document.createElement('div');
+    item.className = 'chat-history-item' + (id === state.currentChatId ? ' active' : '');
+    item.onclick = (e) => {
+      if (e.target.closest('.delete-chat-btn')) return;
+      loadChat(id);
+      if (window.innerWidth <= 768) closeSidebar();
+    };
+
+    item.innerHTML = `
+      <i class="fa-regular fa-message" style="font-size: 0.85rem;"></i>
+      <span class="chat-title-text">${escapeHtml(chat.title)}</span>
+      <button class="delete-chat-btn" onclick="deleteChat('${id}', event)" title="حذف المحادثة">
         <i class="fa-solid fa-trash-can"></i>
-      </div>
-      <h3 class="confirm-delete-title" id="confirm-delete-title">تأكيد حذف المحادثة</h3>
-      <p class="confirm-delete-desc" id="confirm-delete-desc">هل أنت متأكد من حذف هذه المحادثة؟ سيتم حذفها نهائياً من المحادثات المحفوظة.</p>
-      <div class="confirm-delete-actions">
-        <button type="button" class="modal-btn secondary-btn" id="confirm-delete-cancel-btn">إلغاء</button>
-        <button type="button" class="modal-btn danger-btn" id="confirm-delete-ok-btn">
-          <i class="fa-solid fa-trash-can"></i> <span id="confirm-delete-ok-text">حذف</span>
-        </button>
+      </button>
+    `;
+    listEl.appendChild(item);
+  });
+}
+
+function showDeleteConfirmModal() {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('confirm-delete-modal');
+    const titleEl = document.getElementById('confirm-delete-title');
+    const descEl = document.getElementById('confirm-delete-desc');
+    const cancelBtn = document.getElementById('confirm-delete-cancel-btn');
+    const okBtn = document.getElementById('confirm-delete-ok-btn');
+    const okText = document.getElementById('confirm-delete-ok-text');
+
+    if (!modal || !cancelBtn || !okBtn) {
+      resolve(true);
+      return;
+    }
+
+    const isAr = state.language === 'ar';
+    if (titleEl) titleEl.textContent = isAr ? 'تأكيد حذف المحادثة' : 'Delete Conversation';
+    if (descEl) descEl.textContent = isAr
+      ? 'هل أنت متأكد من حذف هذه المحادثة؟ سيتم حذفها نهائياً من المحادثات المحفوظة.'
+      : 'Are you sure you want to delete this conversation? It will be permanently removed from saved chats.';
+    cancelBtn.textContent = isAr ? 'إلغاء' : 'Cancel';
+    if (okText) okText.textContent = isAr ? 'حذف' : 'Delete';
+
+    const cleanup = (result) => {
+      modal.classList.remove('open');
+      cancelBtn.onclick = null;
+      okBtn.onclick = null;
+      modal.onclick = null;
+      resolve(result);
+    };
+
+    cancelBtn.onclick = () => cleanup(false);
+    okBtn.onclick = () => cleanup(true);
+    modal.onclick = (e) => {
+      if (e.target === modal) cleanup(false);
+    };
+
+    modal.classList.add('open');
+  });
+}
+
+async function deleteChat(id, event) {
+  if (event) event.stopPropagation();
+  if (!state.chats[id]) return;
+
+  const confirmed = await showDeleteConfirmModal();
+  if (!confirmed) return;
+
+  delete state.chats[id];
+  saveChatsToStorage();
+  if (state.currentChatId === id) {
+    const remaining = Object.keys(state.chats);
+    if (remaining.length > 0) {
+      loadChat(remaining[remaining.length - 1]);
+    } else {
+      resetToHome();
+    }
+  }
+  showToast(state.language === 'ar' ? 'تم حذف المحادثة بنجاح.' : 'Conversation deleted successfully.', 'info');
+}
+
+async function clearCurrentChat() {
+  if (!state.currentChatId || !state.chats[state.currentChatId]) {
+    showToast(state.language === 'ar' ? 'لا توجد محادثة نشطة لحذفها.' : 'No active conversation to delete.', 'info');
+    return;
+  }
+
+  const confirmed = await showDeleteConfirmModal();
+  if (!confirmed) return;
+
+  const idToDelete = state.currentChatId;
+  delete state.chats[idToDelete];
+  saveChatsToStorage();
+  const remaining = Object.keys(state.chats);
+  if (remaining.length > 0) {
+    loadChat(remaining[remaining.length - 1]);
+  } else {
+    resetToHome();
+  }
+  showToast(state.language === 'ar' ? 'تم حذف المحادثة بنجاح.' : 'Conversation deleted successfully.', 'info');
+}
+
+function exportChatMarkdown() {
+  if (!state.currentChatId || !state.chats[state.currentChatId]) {
+    showToast(state.language === 'ar' ? 'لا توجد محادثة نشطة لتصديرها.' : 'No active chat to export.', 'info');
+    return;
+  }
+  const chat = state.chats[state.currentChatId];
+  let md = `# UNIMATE Study Notes - ${chat.title}\nDate: ${new Date().toLocaleDateString()}\nMajor: ${state.major}\n\n---\n\n`;
+  chat.messages.forEach(m => {
+    const sender = m.role === 'user' ? '🧑‍🎓 الطالب (Student)' : '🎓 UNIMATE Assistant';
+    md += `### ${sender}\n\n${m.content}\n\n---\n\n`;
+  });
+
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Unimate_${chat.title.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '_').slice(0, 20)}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ===================================================================
+   SENDING & RENDERING MESSAGES
+   =================================================================== */
+async function handleSendMessage() {
+  if (state.isGenerating) return;
+
+  const inputEl = document.getElementById('user-input');
+  const text = inputEl.value.trim();
+
+  // Build the visible message (what the user sees in the chat bubble)
+  let displayText = text;
+  let attachedFilename = null;
+  let attachedSource = null;
+
+  if (state.attachedFile) {
+    attachedFilename = state.attachedFile.filename;
+    attachedSource = state.attachedFile.stored_path || state.attachedFile.filename;
+    const sizeKb = state.attachedFile.size
+      ? (state.attachedFile.size / 1024).toFixed(1)
+      : '?';
+    const badge = `📎 ${attachedFilename} (${sizeKb} KB)`;
+
+    if (text) {
+      displayText = `${badge}\n\n${text}`;
+    } else {
+      // No typed text — auto-generate a prompt about the file
+      displayText = badge;
+    }
+  }
+
+  if (!displayText) return;
+
+  // The actual query the AI will answer (plain text only, no OCR dump)
+  const aiQuery = text
+    || (attachedFilename
+        ? `الملف المرفق: ${attachedFilename} — لخّص محتوى الملف واشرح أهم النقاط.`
+        : '');
+
+  // Ensure an active chat session exists
+  if (!state.currentChatId) {
+    createNewChat(text || (attachedFilename || ''));
+  } else if (state.chats[state.currentChatId].messages.length === 0) {
+    state.chats[state.currentChatId].title = (text || attachedFilename || '').slice(0, 30);
+  }
+
+  // Clear input UI
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  clearAttachment();
+
+  const welcome = document.getElementById('welcome-screen');
+  if (welcome) welcome.style.display = 'none';
+
+  // Add User Message (display version — no OCR content)
+  const userMsg = { role: 'user', content: displayText, timestamp: Date.now() };
+  state.chats[state.currentChatId].messages.push(userMsg);
+  appendMessageToDOM('user', displayText);
+  saveChatsToStorage();
+
+  // Show Typing Indicator
+  const typingEl = showTypingIndicator();
+  state.isGenerating = true;
+  toggleSendButtonState(true);
+
+  try {
+    // Build a clean history of previous turns (exclude the just-pushed current user message)
+    const allMessages = state.chats[state.currentChatId].messages || [];
+    const cleanHistory = allMessages
+      .slice(0, -1)
+      .slice(-8)
+      .map(m => ({ role: m.role, content: m.content }));
+
+    const payload = {
+      message: aiQuery,
+      history: cleanHistory,
+      major: state.major,
+      language: state.language,
+      session_id: state.currentChatId || 'default',
+      use_rag: true,
+      ...(attachedSource ? { source_filter: attachedSource } : {})
+    };
+
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        ...(state.token ? { 'Authorization': `Bearer ${state.token}` } : {})
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    const data = await response.json();
+    let replyText = data.reply || 'عذراً، لم أتمكن من الرد. يرجى المحاولة مرة أخرى.';
+    if (Array.isArray(data.citations) && data.citations.length > 0) {
+      const heading = state.language === 'ar' ? '📚 المصادر:' : '📚 Sources:';
+      replyText += `\n\n---\n**${heading}**\n` + data.citations.map(c => `- ${c}`).join('\n');
+    }
+
+    // Remove typing indicator and typewriter effect
+    typingEl.remove();
+    await appendStreamingMessage(replyText);
+
+    // Save Assistant Message
+    const assistantMsg = { role: 'assistant', content: replyText, timestamp: Date.now() };
+    state.chats[state.currentChatId].messages.push(assistantMsg);
+    saveChatsToStorage();
+
+  } catch (err) {
+    typingEl.remove();
+    const errorMsg = state.language === 'ar' 
+      ? `⚠️ حدث خطأ أثناء معالجة الطلب: ${err.message}` 
+      : `⚠️ An error occurred: ${err.message}`;
+    appendMessageToDOM('assistant', errorMsg);
+  } finally {
+    state.isGenerating = false;
+    toggleSendButtonState(false);
+    scrollToBottom();
+  }
+}
+
+function sendQuickPrompt(promptText) {
+  const inputEl = document.getElementById('user-input');
+  if (inputEl) {
+    inputEl.value = promptText;
+    autoResizeTextarea(inputEl);
+    handleSendMessage();
+  }
+}
+
+function insertPromptPrefix(prefix) {
+  const inputEl = document.getElementById('user-input');
+  if (inputEl) {
+    inputEl.value = prefix + inputEl.value;
+    inputEl.focus();
+    autoResizeTextarea(inputEl);
+  }
+}
+
+function appendMessageToDOM(role, content, animate = true) {
+  const stream = document.getElementById('messages-stream');
+  if (!stream) return;
+
+  const welcome = document.getElementById('welcome-screen');
+  if (welcome) welcome.style.display = 'none';
+
+  const row = document.createElement('div');
+  row.className = `message-row ${role === 'user' ? 'user-row' : 'assistant-row'}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `message-avatar ${role === 'user' ? 'user-avatar-badge' : 'assistant-avatar-badge'}`;
+  if (role === 'user') {
+    avatar.innerHTML = `<i class="fa-solid fa-graduation-cap"></i>`;
+  } else {
+    avatar.innerHTML = `<img src="/assets/Dalil_logo.png" alt="Unimate Avatar">`;
+  }
+
+  const body = document.createElement('div');
+  body.className = 'message-body';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'message-bubble';
+  bubble.innerHTML = renderMarkdown(content);
+
+  body.appendChild(bubble);
+
+  // If assistant, attach action toolbar (Copy, Speak, Regenerate)
+  if (role === 'assistant') {
+    const toolbar = document.createElement('div');
+    toolbar.className = 'message-actions-toolbar';
+    toolbar.innerHTML = `
+      <button class="action-icon-btn copy-btn" onclick="copyMessageText(this)" title="نسخ">
+        <i class="fa-regular fa-copy"></i> <span>نسخ</span>
+      </button>
+      <button class="action-icon-btn speak-btn" onclick="speakMessageText(this)" title="قراءة صوتية">
+        <i class="fa-solid fa-volume-high"></i> <span>استماع</span>
+      </button>
+    `;
+    body.appendChild(toolbar);
+  }
+
+  row.appendChild(avatar);
+  row.appendChild(body);
+  stream.appendChild(row);
+
+  // Render math formulas
+  if (window.renderMathInElement) {
+    renderMathInElement(bubble, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false }
+      ],
+      throwOnError: false
+    });
+  }
+
+  if (animate) scrollToBottom();
+  return bubble;
+}
+
+async function appendStreamingMessage(fullText) {
+  const bubble = appendMessageToDOM('assistant', '');
+  const words = fullText.split(' ');
+  let current = '';
+
+  for (let i = 0; i < words.length; i++) {
+    current += (i === 0 ? '' : ' ') + words[i];
+    bubble.innerHTML = renderMarkdown(current);
+    scrollToBottom();
+    // Micro delay to simulate smooth natural streaming
+    await new Promise(r => setTimeout(r, 15));
+  }
+
+  // Final math render
+  if (window.renderMathInElement) {
+    renderMathInElement(bubble, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false }
+      ],
+      throwOnError: false
+    });
+  }
+}
+
+function showTypingIndicator() {
+  const stream = document.getElementById('messages-stream');
+  const row = document.createElement('div');
+  row.className = 'message-row assistant-row typing-indicator-row';
+  row.innerHTML = `
+    <div class="message-avatar assistant-avatar-badge">
+      <img src="/assets/Dalil_logo.png" alt="Unimate">
+    </div>
+    <div class="message-body">
+      <div class="typing-loader-wrap">
+        <div class="loader"></div>
       </div>
     </div>
-  </div>
+  `;
+  stream.appendChild(row);
+  scrollToBottom();
+  return row;
+}
 
-  <!-- Audio Element for timer completion -->
-  <audio id="timer-sound" preload="auto">
-    <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
-  </audio>
+function renderMarkdown(text) {
+  if (window.marked) {
+    return marked.parse(text);
+  }
+  return escapeHtml(text).replace(/\n/g, '<br>');
+}
 
-  <!-- Application Logic -->
-  <script src="/static/app.js?v=20261207_3"></script>
-</body>
-</html>
+function scrollToBottom() {
+  const container = document.getElementById('chat-container');
+  if (container) {
+    container.scrollTop = container.scrollHeight;
+  }
+}
+
+function toggleSendButtonState(isBusy) {
+  const btn = document.getElementById('send-btn');
+  if (!btn) return;
+  if (isBusy) {
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+    btn.disabled = true;
+  } else {
+    btn.innerHTML = `<i class="fa-solid fa-arrow-up"></i>`;
+    btn.disabled = false;
+  }
+}
+
+/* ===================================================================
+   TEXTAREA, SHORTCUTS & VOICE
+   =================================================================== */
+function autoResizeTextarea(textarea) {
+  textarea.style.height = 'auto';
+  textarea.style.height = Math.min(textarea.scrollHeight, 180) + 'px';
+}
+
+function handleTextareaKeydown(event) {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    handleSendMessage();
+  }
+}
+
+function copyMessageText(btn) {
+  const bubble = btn.closest('.message-body').querySelector('.message-bubble');
+  if (!bubble) return;
+
+  const text = bubble.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const span = btn.querySelector('span');
+    const oldText = span.textContent;
+    span.textContent = state.language === 'ar' ? 'تم النسخ!' : 'Copied!';
+    btn.style.color = 'var(--accent-gpa)';
+    setTimeout(() => {
+      span.textContent = oldText;
+      btn.style.color = '';
+    }, 2000);
+  });
+}
+
+function speakMessageText(btn) {
+  if (!state.speechSynth) {
+    showToast('ميزة القراءة الصوتية غير مدعومة في هذا المتصفح.', 'info');
+    return;
+  }
+
+  if (state.speechSynth.speaking) {
+    state.speechSynth.cancel();
+    btn.style.color = '';
+    return;
+  }
+
+  const bubble = btn.closest('.message-body').querySelector('.message-bubble');
+  const text = bubble.innerText;
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = state.language === 'ar' ? 'ar-SA' : 'en-US';
+  utterance.rate = 1.0;
+
+  btn.style.color = 'var(--brand-teal)';
+  utterance.onend = () => { btn.style.color = ''; };
+  utterance.onerror = () => { btn.style.color = ''; };
+
+  state.speechSynth.speak(utterance);
+}
+
+function initSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    state.recognition = new SpeechRecognition();
+    state.recognition.continuous = false;
+    state.recognition.interimResults = false;
+    state.recognition.lang = state.language === 'ar' ? 'ar-SA' : 'en-US';
+
+    state.recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      const inputEl = document.getElementById('user-input');
+      if (inputEl) {
+        inputEl.value += (inputEl.value ? ' ' : '') + transcript;
+        autoResizeTextarea(inputEl);
+      }
+    };
+
+    state.recognition.onend = () => {
+      state.isRecording = false;
+      const micBtn = document.getElementById('mic-btn');
+      if (micBtn) micBtn.classList.remove('active');
+      const voiceCb = document.getElementById('input-voice');
+      if (voiceCb) voiceCb.checked = false;
+    };
+  }
+}
+
+function handleVoiceCheckboxToggle(checkbox) {
+  if (!state.recognition) {
+    if (checkbox) checkbox.checked = false;
+    showToast(state.language === 'ar' ? 'الإدخال الصوتي غير مدعوم في متصفحك الحالي.' : 'Voice recognition not supported in this browser.', 'info');
+    return;
+  }
+  toggleVoiceDictation();
+}
+
+function toggleVoiceDictation() {
+  if (!state.recognition) {
+    showToast(state.language === 'ar' ? 'الإدخال الصوتي غير مدعوم في متصفحك الحالي.' : 'Voice recognition not supported in this browser.', 'info');
+    return;
+  }
+
+  const micBtn = document.getElementById('mic-btn');
+  if (state.isRecording) {
+    state.recognition.stop();
+  } else {
+    state.recognition.lang = state.language === 'ar' ? 'ar-SA' : 'en-US';
+    state.recognition.start();
+    state.isRecording = true;
+    if (micBtn) micBtn.classList.add('active');
+  }
+}
+
+/* ===================================================================
+   FILE UPLOAD HANDLER
+   =================================================================== */
+async function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  // Show a loading toast while the file is being processed
+  showToast(state.language === 'ar'
+    ? `⏳ جاري معالجة ${file.name} ...`
+    : `⏳ Processing ${file.name} ...`, 'info', 2000);
+
+  try {
+    const response = await fetch('/api/upload', {
+      method: 'POST',
+      body: formData
+    });
+
+    if (!response.ok) throw new Error('فشل رفع الملف');
+
+    const result = await response.json();
+
+    // Store only metadata — NOT the extracted text preview
+    state.attachedFile = {
+      filename: result.filename,
+      stored_path: result.stored_path,
+      size: result.size,
+      chunks_indexed: result.chunks_indexed,
+      ocr_used: result.ocr_used,
+      ocr_engine: result.ocr_engine,
+      extracted_chars: result.extracted_chars,
+      warnings: result.warnings || []
+    };
+
+    const previewBar = document.getElementById('attachment-preview-bar');
+    const filenameEl = document.getElementById('attachment-filename');
+    if (previewBar && filenameEl) {
+      const sizeKb = (result.size / 1024).toFixed(1);
+      const ragBadge = typeof result.chunks_indexed === 'number' && result.chunks_indexed > 0
+        ? ` • 📚 ${result.chunks_indexed} أجزاء`
+        : '';
+      const ocrBadge = result.ocr_used ? ' • 🔍 OCR' : '';
+      filenameEl.textContent = `${result.filename} (${sizeKb} KB${ocrBadge}${ragBadge})`;
+      previewBar.style.display = 'flex';
+    }
+
+    // Success notification
+    if (result.chunks_indexed > 0) {
+      showToast(state.language === 'ar'
+        ? `✅ تمت معالجة ${result.filename} — ${result.chunks_indexed} أجزاء مفهرسة وجاهزة للأسئلة`
+        : `✅ ${result.filename} processed — ${result.chunks_indexed} chunks indexed and ready`, 'success', 4000);
+    }
+
+    // Show warnings if any
+    if (result.warnings && result.warnings.length > 0) {
+      result.warnings.forEach(w => showToast(`⚠️ ${w}`, 'info', 5000));
+    }
+  } catch (err) {
+    event.target.value = '';
+    showToast(`خطأ أثناء رفع الملف: ${err.message}`, 'error');
+  }
+}
+
+function clearAttachment() {
+  state.attachedFile = null;
+  const previewBar = document.getElementById('attachment-preview-bar');
+  const fileInput = document.getElementById('file-upload-input');
+  if (previewBar) previewBar.style.display = 'none';
+  if (fileInput) fileInput.value = '';
+}
+
+/* ===================================================================
+   SIDEBAR & MODEL SELECTOR
+   =================================================================== */
+function setupSidebarEventListeners() {
+  const toggleBtn = document.getElementById('sidebar-toggle');
+  const closeBtn = document.getElementById('sidebar-close');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  const newChatBtn = document.getElementById('new-chat-btn');
+  const modelSelectorBtn = document.getElementById('model-selector-btn');
+  const themeToggleInput = document.getElementById('themeToggle');
+  const langToggleBtn = document.getElementById('lang-toggle-btn');
+
+  if (toggleBtn) toggleBtn.onclick = toggleSidebar;
+  if (closeBtn) closeBtn.onclick = closeSidebar;
+  if (backdrop) backdrop.onclick = closeSidebar;
+  if (newChatBtn) newChatBtn.onclick = () => { createNewChat(); if (window.innerWidth <= 768) closeSidebar(); };
+
+  if (modelSelectorBtn) {
+    modelSelectorBtn.onclick = (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById('model-dropdown-menu');
+      menu.classList.toggle('show');
+    };
+  }
+
+  document.addEventListener('click', () => {
+    const menu = document.getElementById('model-dropdown-menu');
+    if (menu) menu.classList.remove('show');
+  });
+
+  if (themeToggleInput) {
+    themeToggleInput.onchange = () => {
+      setTheme(themeToggleInput.checked ? 'light' : 'dark');
+    };
+  }
+
+  if (langToggleBtn) {
+    langToggleBtn.onclick = () => {
+      const nextLang = state.language === 'ar' ? 'en' : 'ar';
+      setLanguage(nextLang);
+    };
+  }
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  if (window.innerWidth <= 900) {
+    sidebar.classList.toggle('open');
+    backdrop.classList.toggle('open');
+  } else {
+    sidebar.classList.toggle('collapsed');
+  }
+}
+
+function closeSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  if (window.innerWidth <= 900) {
+    sidebar.classList.remove('open');
+    backdrop.classList.remove('open');
+  } else {
+    sidebar.classList.add('collapsed');
+  }
+}
+
+function selectModel(mode, name, desc) {
+  state.activeMode = mode;
+  document.getElementById('selected-model-name').textContent = name;
+  document.getElementById('selected-model-desc').textContent = desc;
+
+  document.querySelectorAll('.model-option').forEach(opt => {
+    opt.classList.toggle('active', opt.dataset.mode === mode);
+  });
+}
+
+function setTheme(theme) {
+  state.theme = theme;
+  localStorage.setItem('unimate_theme', theme);
+  const body = document.getElementById('app-body');
+  const themeToggleInput = document.getElementById('themeToggle');
+
+  if (theme === 'dark') {
+    body.classList.remove('light-mode');
+    body.classList.add('dark-mode');
+    if (themeToggleInput) themeToggleInput.checked = false;
+  } else {
+    body.classList.remove('dark-mode');
+    body.classList.add('light-mode');
+    if (themeToggleInput) themeToggleInput.checked = true;
+  }
+}
+
+function setLanguage(lang) {
+  state.language = lang;
+  localStorage.setItem('unimate_lang', lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+  const langText = document.getElementById('lang-text');
+  if (langText) langText.textContent = lang === 'ar' ? 'English' : 'العربية';
+
+  // Update UI strings from dictionary
+  const dict = i18n[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.textContent = dict[key];
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (dict[key]) el.placeholder = dict[key];
+  });
+
+  if (typeof renderChatHistoryList === 'function') renderChatHistoryList();
+  if (typeof updateAuthUI === 'function') updateAuthUI(state.currentUser);
+  if (typeof refreshGpaLanguage === 'function') refreshGpaLanguage();
+  if (typeof renderPrereqPlan === 'function') renderPrereqPlan();
+}
+
+/* ===================================================================
+   MODALS & AUTHENTICATION CONTROLLER (SQL BACKEND)
+   =================================================================== */
+function openModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) modal.classList.add('open');
+}
+
+function closeModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) modal.classList.remove('open');
+}
+
+function openSettingsModal() {
+  openModal('settings-modal');
+}
+
+function openAuthModal(initialTab = 'login') {
+  switchAuthTab(initialTab);
+  setAuthAlert('', '');
+  openModal('auth-modal');
+}
+
+function switchAuthTab(tab) {
+  const loginBtn = document.getElementById('tab-login-btn');
+  const regBtn = document.getElementById('tab-register-btn');
+  const loginForm = document.getElementById('login-form');
+  const regForm = document.getElementById('register-form');
+  const modalTitle = document.getElementById('auth-modal-title');
+
+  if (tab === 'login') {
+    if (loginBtn) loginBtn.classList.add('active');
+    if (regBtn) regBtn.classList.remove('active');
+    if (loginForm) loginForm.style.display = 'block';
+    if (regForm) regForm.style.display = 'none';
+    if (modalTitle) modalTitle.textContent = 'تسجيل دخول الطالب الجامعي';
+  } else {
+    if (loginBtn) loginBtn.classList.remove('active');
+    if (regBtn) regBtn.classList.add('active');
+    if (loginForm) loginForm.style.display = 'none';
+    if (regForm) regForm.style.display = 'block';
+    if (modalTitle) modalTitle.textContent = 'إنشاء حساب طالب جديد';
+  }
+}
+
+function setAuthAlert(msg, type = 'error') {
+  const box = document.getElementById('auth-alert');
+  if (!box) return;
+  if (!msg) {
+    box.style.display = 'none';
+    box.textContent = '';
+    return;
+  }
+  box.textContent = msg;
+  box.className = `auth-alert ${type}`;
+  box.style.display = 'block';
+}
+
+async function submitLogin(event) {
+  event.preventDefault();
+  const studentId = document.getElementById('login-student-id').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  const btn = document.getElementById('login-submit-btn');
+
+  if (!studentId || !password) {
+    setAuthAlert('يرجى إدخال الرقم الجامعي وكلمة المرور', 'error');
+    return;
+  }
+
+  if (!/^\d{7}$/.test(studentId)) {
+    setAuthAlert('الرقم الجامعي يجب أن يتكون من 7 أرقام فقط', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق...`;
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_id: studentId, password })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || 'فشل تسجيل الدخول');
+    }
+
+    state.token = data.token;
+    localStorage.setItem('unimate_token', data.token);
+    updateAuthUI(data.user);
+    closeModal('auth-modal');
+    showToast(`مرحباً بك يا ${data.user.full_name}! تم تسجيل الدخول بنجاح.`, 'success');
+
+  } catch (err) {
+    setAuthAlert(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fa-solid fa-arrow-right-to-bracket"></i> دخول إلى الحساب`;
+  }
+}
+
+async function submitRegister(event) {
+  event.preventDefault();
+  const studentId = document.getElementById('reg-student-id').value.trim();
+  const fullName = document.getElementById('reg-fullname').value.trim().replace(/\s+/g, ' ');
+  const major = document.getElementById('reg-major').value;
+  const password = document.getElementById('reg-password').value.trim();
+  const btn = document.getElementById('register-submit-btn');
+
+  if (!studentId || !fullName || !password) {
+    setAuthAlert('يرجى ملء جميع الحقول المطلوبة', 'error');
+    return;
+  }
+
+  if (!/^\d{7}$/.test(studentId)) {
+    setAuthAlert('الرقم الجامعي يجب أن يتكون من 7 أرقام فقط', 'error');
+    return;
+  }
+
+  if (fullName.length > 30) {
+    setAuthAlert('الاسم الثلاثي يجب ألا يتجاوز 30 حرفاً', 'error');
+    return;
+  }
+
+  if (!/^[\u0621-\u064A\u0671-\u06D3a-zA-Z\s]+$/.test(fullName)) {
+    setAuthAlert('الاسم يجب أن يحتوي على حروف فقط بدون أرقام أو رموز', 'error');
+    return;
+  }
+
+  if (fullName.split(' ').length !== 3) {
+    setAuthAlert('يرجى إدخال الاسم الثلاثي (الاسم الأول واسم الأب واسم العائلة)', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري إنشاء الحساب...`;
+
+  try {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        student_id: studentId,
+        full_name: fullName,
+        major,
+        password
+      })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || 'فشل إنشاء الحساب');
+    }
+
+    state.token = data.token;
+    localStorage.setItem('unimate_token', data.token);
+    updateAuthUI(data.user);
+    closeModal('auth-modal');
+    showToast(`تهانينا يا ${data.user.full_name}! تم إنشاء حسابك وحفظ تخصصك بنجاح.`, 'success');
+
+  } catch (err) {
+    setAuthAlert(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fa-solid fa-user-check"></i> إنشاء الحساب والبدء الآن`;
+  }
+}
+
+async function handleLogout(event) {
+  if (event) event.stopPropagation();
+
+  if (state.token) {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+    } catch (e) {}
+  }
+
+  // Clear authentication token
+  localStorage.removeItem('unimate_token');
+  state.token = null;
+  state.currentUser = null;
+
+  // Clear chat session and stored conversations
+  localStorage.removeItem('unimate_chats');
+  state.chats = {};
+  state.currentChatId = null;
+
+  // Wipe chat stream from DOM and show clean welcome screen
+  resetToHome();
+  renderChatHistoryList();
+
+  // Reset student profile in sidebar & header
+  updateAuthUI(null);
+
+  // Modern Toast notification
+  showToast('تم تسجيل الخروج بنجاح وتم مسح المحادثة السابقة.', 'info');
+}
+
+function handleUserProfileClick() {
+  if (state.currentUser) {
+    openSettingsModal();
+  } else {
+    openAuthModal('login');
+  }
+}
+
+function updateAuthUI(user) {
+  state.currentUser = user;
+
+  const displayNameEl = document.getElementById('user-display-name');
+  const userMajorEl = document.getElementById('user-display-major');
+  const logoutMiniBtn = document.getElementById('logout-mini-btn');
+  const navAuthLabel = document.getElementById('nav-auth-label');
+  const navAuthIcon = document.getElementById('nav-auth-icon');
+  const settingsName = document.getElementById('settings-student-name');
+  const settingsUsername = document.getElementById('settings-student-username');
+
+  if (user) {
+    // Logged in
+    setMajor(user.major || state.major);
+    if (displayNameEl) displayNameEl.textContent = user.full_name;
+    if (userMajorEl) {
+      userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(user.major || state.major)}`;
+      userMajorEl.style.display = '';
+    }
+    if (logoutMiniBtn) logoutMiniBtn.style.display = 'block';
+
+    if (navAuthLabel) navAuthLabel.textContent = user.full_name.split(' ')[0];
+    if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-graduate';
+
+    if (settingsName) settingsName.textContent = user.full_name;
+    if (settingsUsername) settingsUsername.textContent = user.student_id ? `الرقم الجامعي: ${user.student_id}` : `@${user.username}`;
+
+    if (typeof loadStudyPlanIntoGPA === 'function') loadStudyPlanIntoGPA();
+    if (typeof loadPassedCourses === 'function') loadPassedCourses();
+  } else {
+    // Guest
+    if (displayNameEl) displayNameEl.textContent = i18n[state.language]?.guest_name || 'طالب جامعي';
+    if (userMajorEl) {
+      userMajorEl.innerHTML = '';
+      userMajorEl.style.display = 'none';
+    }
+    if (logoutMiniBtn) logoutMiniBtn.style.display = 'none';
+
+    if (navAuthLabel) navAuthLabel.textContent = i18n[state.language]?.login_btn || 'تسجيل الدخول';
+    if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-lock';
+
+    if (settingsName) settingsName.textContent = i18n[state.language]?.guest_name || 'طالب جامعي';
+    if (settingsUsername) settingsUsername.textContent = '@student';
+
+    if (typeof clearGpaCourses === 'function') clearGpaCourses();
+    if (typeof loadPassedCourses === 'function') loadPassedCourses();
+  }
+}
+
+async function saveSettings() {
+  const majorSelect = document.getElementById('setting-major');
+  const major = majorSelect ? majorSelect.value : state.major;
+
+  setMajor(major);
+
+  // If user is authenticated, update their record in the database
+  if (state.token) {
+    try {
+      const res = await fetch('/api/auth/update-major', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.token}`
+        },
+        body: JSON.stringify({ major })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || 'تعذر تحديث التخصص');
+      }
+      if (state.currentUser) {
+        state.currentUser.major = major;
+      }
+    } catch (err) {
+      console.warn('Major update failed:', err);
+    }
+  }
+
+  // Update sidebar major display only if user is logged in
+  const userMajorEl = document.getElementById('user-display-major');
+  if (userMajorEl && state.currentUser) {
+    userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(major)}`;
+    userMajorEl.style.display = '';
+  }
+
+  closeModal('settings-modal');
+  showToast(state.language === 'ar' ? 'تم حفظ وتحديث التخصص الجامعي بنجاح!' : 'University major saved and updated successfully!', 'success');
+}
+
+/* ===================================================================
+   GPA CALCULATOR
+   =================================================================== */
+let currentGpaScale = 5.0;
+
+async function fetchStudyPlan(forceRefresh = false) {
+  if (!forceRefresh && Array.isArray(state.studyPlan) && state.studyPlan.length > 0) {
+    return state.studyPlan;
+  }
+  state.studyPlanError = null;
+  try {
+    const res = await fetch('/api/study-plan');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    state.studyPlan = Array.isArray(data.courses) ? data.courses : [];
+    if (state.studyPlan.length === 0) {
+      state.studyPlanError = 'empty';
+    }
+    return state.studyPlan;
+  } catch (err) {
+    console.warn('Study plan load error:', err);
+    state.studyPlanError = err.message || 'error';
+    return [];
+  }
+}
+
+function openGpaModal() {
+  openModal('gpa-modal');
+  if (state.currentUser) {
+    const tbody = document.getElementById('courses-tbody');
+    if (tbody && tbody.querySelectorAll('tr.course-row').length === 0) {
+      loadStudyPlanIntoGPA();
+    }
+  }
+}
+
+function setGpaScale(scale) {
+  currentGpaScale = scale;
+  document.getElementById('scale-5-btn').classList.toggle('active', scale === 5.0);
+  document.getElementById('scale-4-btn').classList.toggle('active', scale === 4.0);
+
+  // Update grade dropdowns
+  document.querySelectorAll('.course-grade-select').forEach(select => {
+    const currentVal = select.value;
+    select.innerHTML = getGradeOptionsHTML(scale);
+    select.value = currentVal;
+  });
+}
+
+function getGradeOptionsHTML(scale) {
+  if (scale === 5.0) {
+    return `
+      <option value="">--</option>
+      <option value="A+">A+ (5.00)</option>
+      <option value="A">A (4.75)</option>
+      <option value="B+">B+ (4.50)</option>
+      <option value="B">B (4.00)</option>
+      <option value="C+">C+ (3.50)</option>
+      <option value="C">C (3.00)</option>
+      <option value="D+">D+ (2.50)</option>
+      <option value="D">D (2.00)</option>
+      <option value="F">F (1.00)</option>
+    `;
+  } else {
+    return `
+      <option value="">--</option>
+      <option value="A+">A+ (4.00)</option>
+      <option value="A">A (4.00)</option>
+      <option value="A-">A- (3.70)</option>
+      <option value="B+">B+ (3.30)</option>
+      <option value="B">B (3.00)</option>
+      <option value="B-">B- (2.70)</option>
+      <option value="C+">C+ (2.30)</option>
+      <option value="C">C (2.00)</option>
+      <option value="C-">C- (1.70)</option>
+      <option value="D+">D+ (1.30)</option>
+      <option value="D">D (1.00)</option>
+      <option value="F">F (0.00)</option>
+    `;
+  }
+}
+
+function clearGpaCourses() {
+  const tbody = document.getElementById('courses-tbody');
+  if (!tbody) return;
+  const hint = i18n[state.language]?.gpa_empty_hint || 'سجّل دخولك لتحميل مواد خطتك الدراسية تلقائياً، أو أضف مقرراً يدوياً.';
+  tbody.innerHTML = `
+    <tr class="gpa-empty-row">
+      <td colspan="4" class="gpa-empty-cell">${escapeHtml(hint)}</td>
+    </tr>
+  `;
+  const banner = document.getElementById('gpa-result-banner');
+  if (banner) banner.style.display = 'none';
+}
+
+function getLevelLabel(level) {
+  return state.language === 'en' ? `Level ${level}` : `المستوى ${level}`;
+}
+
+async function loadStudyPlanIntoGPA() {
+  const tbody = document.getElementById('courses-tbody');
+  if (!tbody) return;
+  const courses = await fetchStudyPlan();
+  if (!state.currentUser) {
+    clearGpaCourses();
+    return;
+  }
+  if (!courses.length) {
+    clearGpaCourses();
+    return;
+  }
+
+  tbody.innerHTML = '';
+  const levelsMap = new Map();
+  courses.forEach(c => {
+    const lvl = c.level || 1;
+    if (!levelsMap.has(lvl)) levelsMap.set(lvl, []);
+    levelsMap.get(lvl).push(c);
+  });
+
+  const sortedLevels = Array.from(levelsMap.keys()).sort((a, b) => a - b);
+  sortedLevels.forEach(lvl => {
+    const divider = document.createElement('tr');
+    divider.className = 'gpa-level-divider';
+    divider.setAttribute('data-level', String(lvl));
+    divider.innerHTML = `
+      <td colspan="4">
+        <div class="gpa-level-badge">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>${escapeHtml(getLevelLabel(lvl))}</span>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(divider);
+
+    levelsMap.get(lvl).forEach(course => {
+      const displayName = state.language === 'en' ? (course.name_en || course.name_ar) : (course.name_ar || course.name_en);
+      addCourseRow(displayName, course.credit, '', course.course_id);
+    });
+  });
+}
+
+function refreshGpaLanguage() {
+  const tbody = document.getElementById('courses-tbody');
+  if (!tbody) return;
+
+  const emptyCell = tbody.querySelector('.gpa-empty-cell');
+  if (emptyCell) {
+    emptyCell.textContent = i18n[state.language]?.gpa_empty_hint || '';
+  }
+
+  tbody.querySelectorAll('tr.gpa-level-divider').forEach(row => {
+    const lvl = row.getAttribute('data-level');
+    const span = row.querySelector('.gpa-level-badge span');
+    if (span && lvl) span.textContent = getLevelLabel(lvl);
+  });
+
+  if (Array.isArray(state.studyPlan) && state.studyPlan.length > 0) {
+    const planById = new Map(state.studyPlan.map(c => [c.course_id, c]));
+    tbody.querySelectorAll('tr.course-row[data-course-id]').forEach(row => {
+      const cid = row.getAttribute('data-course-id');
+      const course = planById.get(cid);
+      const input = row.querySelector('.course-name-input');
+      if (course && input) {
+        input.value = state.language === 'en' ? (course.name_en || course.name_ar) : (course.name_ar || course.name_en);
+      }
+    });
+  }
+}
+
+function addCourseRow(name = '', credits = 3, grade = '', courseId = '') {
+  const tbody = document.getElementById('courses-tbody');
+  if (!tbody) return;
+  const emptyRow = tbody.querySelector('.gpa-empty-row');
+  if (emptyRow) emptyRow.remove();
+
+  const placeholder = state.language === 'en' ? 'Course name' : 'اسم المادة';
+  const deleteTitle = state.language === 'en' ? 'Delete' : 'حذف';
+  const tr = document.createElement('tr');
+  tr.className = 'course-row';
+  if (courseId) tr.setAttribute('data-course-id', courseId);
+  tr.innerHTML = `
+    <td><input type="text" class="course-name-input" value="${escapeHtml(name)}" placeholder="${placeholder}"></td>
+    <td><input type="number" class="course-credits-input" value="${credits}" min="1" max="12"></td>
+    <td>
+      <select class="course-grade-select">
+        ${getGradeOptionsHTML(currentGpaScale)}
+      </select>
+    </td>
+    <td>
+      <button class="icon-btn" onclick="this.closest('tr').remove()" style="color: #ef4444;" title="${deleteTitle}">
+        <i class="fa-solid fa-trash-can"></i>
+      </button>
+    </td>
+  `;
+  tbody.appendChild(tr);
+  if (grade) {
+    tr.querySelector('.course-grade-select').value = grade;
+  }
+}
+
+async function calculateGPA() {
+  const prevGpa = parseFloat(document.getElementById('prev-gpa').value) || 0;
+  const prevCredits = parseFloat(document.getElementById('prev-credits').value) || 0;
+
+  const rows = document.querySelectorAll('#courses-tbody tr.course-row');
+  const courses = [];
+
+  rows.forEach(r => {
+    const name = r.querySelector('.course-name-input').value.trim() || (state.language === 'en' ? 'Course' : 'مقرر');
+    const credits = parseFloat(r.querySelector('.course-credits-input').value) || 0;
+    const grade = r.querySelector('.course-grade-select').value;
+    if (credits > 0 && grade) {
+      courses.push({ name, credits, grade });
+    }
+  });
+
+  if (courses.length === 0) {
+    showToast(state.language === 'en' ? 'Please select a grade for at least one course with valid credits.' : 'يرجى اختيار الدرجة لمقرر واحد على الأقل بساعات صحيحة.', 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/gpa/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scale: currentGpaScale,
+        previous_gpa: prevGpa,
+        previous_credits: prevCredits,
+        courses: courses
+      })
+    });
+
+    const data = await res.json();
+    const banner = document.getElementById('gpa-result-banner');
+    document.getElementById('res-sem-gpa').textContent = `${data.semester_gpa} / ${data.scale}`;
+    document.getElementById('res-cum-gpa').textContent = `${data.cumulative_gpa} / ${data.scale}`;
+    
+    const standingEl = document.getElementById('res-standing');
+    standingEl.textContent = data.standing;
+    standingEl.style.color = data.standing_color;
+
+    banner.style.display = 'grid';
+  } catch (err) {
+    showToast(`خطأ أثناء الحساب: ${err.message}`, 'error');
+  }
+}
+
+/* ===================================================================
+   POMODORO TIMER
+   =================================================================== */
+function openPomodoroModal() {
+  openModal('pomodoro-modal');
+}
+
+function setPomodoroMode(mode) {
+  pomoMode = mode;
+  clearInterval(pomoTimer);
+  pomoRunning = false;
+
+  document.getElementById('pomo-work-tab').classList.toggle('active', mode === 'work');
+  document.getElementById('pomo-short-tab').classList.toggle('active', mode === 'short');
+  document.getElementById('pomo-long-tab').classList.toggle('active', mode === 'long');
+
+  if (mode === 'work') pomoSeconds = 25 * 60;
+  else if (mode === 'short') pomoSeconds = 5 * 60;
+  else if (mode === 'long') pomoSeconds = 15 * 60;
+
+  updatePomodoroDisplay();
+  document.getElementById('timer-btn-text').textContent = 'ابدأ الجلسة';
+}
+
+function togglePomodoro() {
+  if (pomoRunning) {
+    clearInterval(pomoTimer);
+    pomoRunning = false;
+    document.getElementById('timer-btn-text').textContent = 'استئناف';
+    document.getElementById('timer-status-text').textContent = 'مؤقت متوقف مؤقتاً';
+  } else {
+    pomoRunning = true;
+    document.getElementById('timer-btn-text').textContent = 'إيقاف مؤقت';
+    document.getElementById('timer-status-text').textContent = pomoMode === 'work' ? '🔥 في جلسة تركيز عميق' : '☕ في فترة استراحة';
+    
+    pomoTimer = setInterval(() => {
+      pomoSeconds--;
+      updatePomodoroDisplay();
+
+      if (pomoSeconds <= 0) {
+        clearInterval(pomoTimer);
+        pomoRunning = false;
+        playTimerSound();
+        const msg = pomoMode === 'work' ? '🎉 انتهت جلسة المذاكرة! حان وقت استراحة قصيرة.' : '🔔 انتهت الاستراحة! استعد للمذاكرة.';
+        showToast(msg, 'success', 5000);
+        setPomodoroMode(pomoMode === 'work' ? 'short' : 'work');
+      }
+    }, 1000);
+  }
+}
+
+function resetPomodoro() {
+  setPomodoroMode(pomoMode);
+}
+
+function updatePomodoroDisplay() {
+  const m = Math.floor(pomoSeconds / 60).toString().padStart(2, '0');
+  const s = (pomoSeconds % 60).toString().padStart(2, '0');
+  const display = document.getElementById('timer-display');
+  if (display) display.textContent = `${m}:${s}`;
+}
+
+function playTimerSound() {
+  const audio = document.getElementById('timer-sound');
+  if (audio) {
+    audio.play().catch(() => {});
+  }
+}
+
+/* ===================================================================
+   FLASHCARDS (3D FLIP)
+   =================================================================== */
+function openFlashcardsModal() {
+  openModal('flashcards-modal');
+}
+
+async function requestFlashcards(topic = '') {
+  const input = document.getElementById('flashcard-topic-input');
+  const queryTopic = topic || (input ? input.value.trim() : '') || 'مفاهيم جامعية';
+
+  try {
+    const res = await fetch('/api/flashcards/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: queryTopic })
+    });
+    const data = await res.json();
+    currentDeck = data.flashcards;
+    currentCardIndex = 0;
+    renderCurrentFlashcard();
+  } catch (err) {
+    showToast('تعذر تحميل البطاقات', 'error');
+  }
+}
+
+function renderCurrentFlashcard() {
+  if (!currentDeck || currentDeck.length === 0) return;
+  const card = currentDeck[currentCardIndex];
+
+  document.getElementById('fc-question').textContent = card.question;
+  document.getElementById('fc-answer').textContent = card.answer;
+  document.getElementById('fc-category').textContent = card.category;
+  document.getElementById('fc-counter').textContent = `${currentCardIndex + 1} / ${currentDeck.length}`;
+
+  const inner = document.getElementById('flashcard-inner');
+  if (inner) inner.classList.remove('flipped');
+}
+
+function flipFlashcard() {
+  const inner = document.getElementById('flashcard-inner');
+  if (inner) inner.classList.toggle('flipped');
+}
+
+function nextFlashcard() {
+  if (currentDeck.length === 0) return;
+  currentCardIndex = (currentCardIndex + 1) % currentDeck.length;
+  renderCurrentFlashcard();
+}
+
+function prevFlashcard() {
+  if (currentDeck.length === 0) return;
+  currentCardIndex = (currentCardIndex - 1 + currentDeck.length) % currentDeck.length;
+  renderCurrentFlashcard();
+}
+
+/* ===================================================================
+   PRACTICE QUIZ
+   =================================================================== */
+function openQuizModal() {
+  openModal('quiz-modal');
+  if (currentQuiz.length === 0) {
+    requestQuiz();
+  }
+}
+
+async function requestQuiz() {
+  const input = document.getElementById('quiz-topic-input');
+  const topic = (input ? input.value.trim() : '') || state.major;
+
+  const listEl = document.getElementById('quiz-questions-list');
+  listEl.innerHTML = `<div style="text-align: center; padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> جاري إعداد أسئلة الاختبار الأكاديمي...</div>`;
+  document.getElementById('quiz-score-banner').style.display = 'none';
+  quizAnswers = {};
+
+  try {
+    const res = await fetch('/api/quiz/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic })
+    });
+    const data = await res.json();
+    currentQuiz = data.questions;
+    renderQuizQuestions();
+  } catch (err) {
+    listEl.innerHTML = `<div style="color: #ef4444;">تعذر إنشاء الاختبار، يرجى المحاولة لاحقاً.</div>`;
+  }
+}
+
+function renderQuizQuestions() {
+  const listEl = document.getElementById('quiz-questions-list');
+  listEl.innerHTML = '';
+
+  currentQuiz.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'quiz-card';
+
+    let optionsHtml = '';
+    q.options.forEach((opt, optIdx) => {
+      optionsHtml += `
+        <button class="quiz-option-btn" onclick="selectQuizOption(${idx}, ${optIdx}, this)">
+          ${escapeHtml(opt)}
+        </button>
+      `;
+    });
+
+    card.innerHTML = `
+      <div class="quiz-question-title">${idx + 1}. ${escapeHtml(q.question)}</div>
+      <div class="quiz-options">${optionsHtml}</div>
+      <div class="quiz-explanation" id="quiz-expl-${idx}" style="display: none;">
+        💡 <strong>الشرح:</strong> ${escapeHtml(q.explanation)}
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+
+function selectQuizOption(qIdx, optIdx, btn) {
+  const q = currentQuiz[qIdx];
+  const card = btn.closest('.quiz-card');
+  const allBtns = card.querySelectorAll('.quiz-option-btn');
+
+  // Disable all options for this question
+  allBtns.forEach(b => b.disabled = true);
+
+  quizAnswers[qIdx] = optIdx;
+
+  if (optIdx === q.correct) {
+    btn.classList.add('correct');
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+  }
+
+  // Show explanation
+  const explEl = document.getElementById(`quiz-expl-${qIdx}`);
+  if (explEl) explEl.style.display = 'block';
+
+  // Check if all answered
+  if (Object.keys(quizAnswers).length === currentQuiz.length) {
+    let score = 0;
+    currentQuiz.forEach((item, i) => {
+      if (quizAnswers[i] === item.correct) score++;
+    });
+    const banner = document.getElementById('quiz-score-banner');
+    document.getElementById('quiz-score-display').textContent = `${score} / ${currentQuiz.length}`;
+    banner.style.display = 'block';
+  }
+}
+
+/* ===================================================================
+   UTILITIES
+   =================================================================== */
+function showToast(message, type = 'info', duration = 3500) {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast-item ${type}`;
+
+  const iconMap = {
+    success: '<i class="fa-solid fa-circle-check toast-icon"></i>',
+    error: '<i class="fa-solid fa-circle-exclamation toast-icon"></i>',
+    info: '<i class="fa-solid fa-circle-info toast-icon"></i>'
+  };
+
+  toast.innerHTML = `${iconMap[type] || iconMap.info}<span>${escapeHtml(message)}</span>`;
+  container.appendChild(toast);
+
+  requestAnimationFrame(() => toast.classList.add('show'));
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+    toast.classList.add('hide');
+    setTimeout(() => toast.remove(), 400);
+  }, duration);
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+
+/* ===================================================================
+   PREREQUISITE ANALYZER & STUDY PLAN TRACKER
+   =================================================================== */
+async function openPrereqModal() {
+  openModal('prereq-modal');
+  await fetchStudyPlan();
+  await loadPassedCourses();
+  renderPrereqPlan();
+}
+
+function switchPrereqTab(tab) {
+  const planTab = document.getElementById('prereq-plan-tab');
+  const bertTab = document.getElementById('prereq-bert-tab');
+  const planBtn = document.getElementById('prereq-tab-plan-btn');
+  const bertBtn = document.getElementById('prereq-tab-bert-btn');
+
+  if (tab === 'bert') {
+    if (planTab) planTab.style.display = 'none';
+    if (bertTab) bertTab.style.display = 'block';
+    if (planBtn) planBtn.classList.remove('active');
+    if (bertBtn) bertBtn.classList.add('active');
+    const input = document.getElementById('prereq-input');
+    if (input) setTimeout(() => input.focus(), 100);
+  } else {
+    if (planTab) planTab.style.display = 'block';
+    if (bertTab) bertTab.style.display = 'none';
+    if (planBtn) planBtn.classList.add('active');
+    if (bertBtn) bertBtn.classList.remove('active');
+  }
+}
+
+async function loadPassedCourses() {
+  if (state.token && state.currentUser) {
+    try {
+      const res = await fetch('/api/prereq/passed', {
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        state.passedCourses = Array.isArray(data.passed_courses) ? data.passed_courses : [];
+        renderPrereqPlan();
+        return;
+      }
+    } catch (err) {
+      console.warn('Could not load passed courses:', err);
+    }
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('unimate_guest_passed_courses') || '[]');
+    state.passedCourses = Array.isArray(saved) ? saved : [];
+  } catch {
+    state.passedCourses = [];
+  }
+  renderPrereqPlan();
+}
+
+async function toggleCoursePassed(courseId) {
+  const isCurrentlyPassed = state.passedCourses.includes(courseId);
+  const nextPassed = !isCurrentlyPassed;
+
+  if (nextPassed) {
+    if (!state.passedCourses.includes(courseId)) state.passedCourses.push(courseId);
+  } else {
+    state.passedCourses = state.passedCourses.filter(id => id !== courseId);
+  }
+  renderPrereqPlan();
+
+  if (state.token && state.currentUser) {
+    try {
+      const res = await fetch('/api/prereq/passed', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.token}`
+        },
+        body: JSON.stringify({ course_id: courseId, passed: nextPassed })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        state.passedCourses = Array.isArray(data.passed_courses) ? data.passed_courses : state.passedCourses;
+        renderPrereqPlan();
+      }
+    } catch (err) {
+      console.warn('Failed to sync passed course:', err);
+    }
+  } else {
+    localStorage.setItem('unimate_guest_passed_courses', JSON.stringify(state.passedCourses));
+  }
+}
+
+function renderPrereqPlan() {
+  const container = document.getElementById('prereq-levels-container');
+  if (!container) return;
+
+  const courses = state.studyPlan || [];
+  const passedSet = new Set(state.passedCourses || []);
+  const isEn = state.language === 'en';
+
+  let passedCount = 0;
+  let availableCount = 0;
+
+  const levelsMap = new Map();
+  courses.forEach(c => {
+    const isPassed = passedSet.has(c.course_id);
+    const missing = (c.prerequisites || []).filter(p => !passedSet.has(p));
+    if (isPassed) passedCount++;
+    else if (missing.length === 0) availableCount++;
+
+    const lvl = c.level || 1;
+    if (!levelsMap.has(lvl)) levelsMap.set(lvl, []);
+    levelsMap.get(lvl).push({ ...c, isPassed, missing });
+  });
+
+  const totalEl = document.getElementById('prereq-total-count');
+  const passedEl = document.getElementById('prereq-passed-count');
+  const availEl = document.getElementById('prereq-available-count');
+  if (totalEl) totalEl.textContent = String(courses.length);
+  if (passedEl) passedEl.textContent = String(passedCount);
+  if (availEl) availEl.textContent = String(availableCount);
+
+  if (courses.length === 0) {
+    let msg = isEn ? 'Loading study plan...' : 'جاري تحميل الخطة الدراسية...';
+    if (state.studyPlanError) {
+      msg = isEn
+        ? 'Could not load the study plan from the server. Make sure Study_Plan.csv and /api/study-plan are deployed.'
+        : 'تعذر تحميل الخطة الدراسية من السيرفر. تأكد من رفع ملفات الخطة وتحديث السيرفر.';
+    }
+    container.innerHTML = `
+      <div class="prereq-empty-msg">
+        <p>${escapeHtml(msg)}</p>
+        ${state.studyPlanError ? `<button type="button" class="prereq-tab-btn active" onclick="openPrereqModal()">${isEn ? 'Retry' : 'إعادة المحاولة'}</button>` : ''}
+      </div>
+    `;
+    return;
+  }
+
+  const sortedLevels = Array.from(levelsMap.keys()).sort((a, b) => a - b);
+  container.innerHTML = sortedLevels.map(lvl => {
+    const levelTitle = isEn ? `Level ${lvl}` : `المستوى ${lvl}`;
+    const levelCourses = levelsMap.get(lvl);
+
+    const cardsHtml = levelCourses.map(c => {
+      const name = isEn ? (c.name_en || c.name_ar) : (c.name_ar || c.name_en);
+      const creditsText = isEn ? `${c.credit} cr` : `${c.credit} ساعات`;
+      const passBtnLabel = isEn ? 'Pass' : 'اجتياز';
+
+      let prereqHtml = '';
+      if (!c.prerequisites || c.prerequisites.length === 0) {
+        prereqHtml = `<span class="prereq-none">${isEn ? 'No prerequisites' : 'بدون متطلبات سابقة'}</span>`;
+      } else {
+        const chips = c.prerequisites.map(pid => {
+          const ok = passedSet.has(pid);
+          return `<span class="prereq-req-chip ${ok ? 'met' : 'unmet'}">${ok ? '<i class="fa-solid fa-check"></i> ' : ''}${escapeHtml(pid)}</span>`;
+        }).join('');
+        prereqHtml = `<span class="prereq-req-label">${isEn ? 'Prerequisites:' : 'المتطلبات:'}</span> ${chips}`;
+      }
+
+      let statusClass = 'locked';
+      let statusText = isEn ? 'Locked' : 'مغلقة';
+      if (c.isPassed) {
+        statusClass = 'passed';
+        statusText = isEn ? 'Passed' : 'مجتازة';
+      } else if (c.missing.length === 0) {
+        statusClass = 'available';
+        statusText = isEn ? 'Available' : 'متاحة';
+      }
+
+      return `
+        <div class="prereq-course-card ${statusClass}">
+          <div class="prereq-course-main">
+            <div class="prereq-course-top">
+              <span class="prereq-course-code">${escapeHtml(c.course_id)}</span>
+              <span class="prereq-course-name">${escapeHtml(name)}</span>
+              <span class="prereq-course-credits">${escapeHtml(creditsText)}</span>
+            </div>
+            <div class="prereq-course-meta">
+              <div class="prereq-course-reqs">${prereqHtml}</div>
+              <span class="prereq-status-pill ${statusClass}">${escapeHtml(statusText)}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="prereq-pass-btn ${c.isPassed ? 'passed' : ''}"
+            onclick="toggleCoursePassed('${escapeHtml(c.course_id)}')"
+          >
+            ${c.isPassed ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-regular fa-circle"></i>'}
+            <span>${escapeHtml(passBtnLabel)}</span>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="prereq-level-group">
+        <div class="prereq-level-header">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>${escapeHtml(levelTitle)}</span>
+        </div>
+        <div class="prereq-level-courses">
+          ${cardsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function fillPrereqExample(text) {
+  const input = document.getElementById('prereq-input');
+  if (input) {
+    input.value = text;
+    predictPrerequisite();
+  }
+}
+
+async function predictPrerequisite() {
+  const input = document.getElementById('prereq-input');
+  const btn = document.getElementById('prereq-submit-btn');
+  const card = document.getElementById('prereq-result-card');
+  const text = input ? input.value.trim() : '';
+
+  if (!text) {
+    showToast('يرجى إدخال نص المتطلب أو رمز المادة', 'error');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'جاري التحليل...';
+  }
+
+  try {
+    const res = await fetch('/api/prereq/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || 'تعذر تحليل المتطلب');
+    }
+
+    document.getElementById('prereq-label-badge').textContent = data.label;
+    document.getElementById('prereq-confidence').textContent = `${data.confidence}%`;
+    document.getElementById('prereq-label-desc').textContent = data.label_ar || data.label;
+
+    const probsList = document.getElementById('prereq-probs-list');
+    probsList.innerHTML = Object.entries(data.probabilities || {})
+      .map(([lbl, pct]) => `
+        <div class="prereq-prob-row">
+          <span class="prereq-prob-label">${escapeHtml(lbl)}</span>
+          <div class="prereq-prob-track">
+            <div class="prereq-prob-fill" style="width: ${Math.min(100, Math.max(0, pct))}%"></div>
+          </div>
+          <span class="prereq-prob-val">${pct}%</span>
+        </div>
+      `)
+      .join('');
+
+    if (card) card.style.display = 'block';
+  } catch (err) {
+    showToast(err.message || 'حدث خطأ أثناء الاتصال بالموديل المحلي', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'تحليل';
+    }
+  }
+}
