@@ -1393,6 +1393,7 @@ function setGpaScale(scale) {
 function getGradeOptionsHTML(scale) {
   if (scale === 5.0) {
     return `
+      <option value="">--</option>
       <option value="A+">A+ (5.00)</option>
       <option value="A">A (4.75)</option>
       <option value="B+">B+ (4.50)</option>
@@ -1405,6 +1406,7 @@ function getGradeOptionsHTML(scale) {
     `;
   } else {
     return `
+      <option value="">--</option>
       <option value="A+">A+ (4.00)</option>
       <option value="A">A (4.00)</option>
       <option value="A-">A- (3.70)</option>
@@ -1476,7 +1478,7 @@ async function loadStudyPlanIntoGPA() {
 
     levelsMap.get(lvl).forEach(course => {
       const displayName = state.language === 'en' ? (course.name_en || course.name_ar) : (course.name_ar || course.name_en);
-      addCourseRow(displayName, course.credit, 'A+', course.course_id);
+      addCourseRow(displayName, course.credit, '', course.course_id);
     });
   });
 }
@@ -1509,7 +1511,7 @@ function refreshGpaLanguage() {
   }
 }
 
-function addCourseRow(name = '', credits = 3, grade = 'A+', courseId = '') {
+function addCourseRow(name = '', credits = 3, grade = '', courseId = '') {
   const tbody = document.getElementById('courses-tbody');
   if (!tbody) return;
   const emptyRow = tbody.querySelector('.gpa-empty-row');
@@ -1551,13 +1553,13 @@ async function calculateGPA() {
     const name = r.querySelector('.course-name-input').value.trim() || (state.language === 'en' ? 'Course' : 'مقرر');
     const credits = parseFloat(r.querySelector('.course-credits-input').value) || 0;
     const grade = r.querySelector('.course-grade-select').value;
-    if (credits > 0) {
+    if (credits > 0 && grade) {
       courses.push({ name, credits, grade });
     }
   });
 
   if (courses.length === 0) {
-    showToast(state.language === 'en' ? 'Please add at least one course with valid credits.' : 'يرجى إضافة مقرر واحد على الأقل بساعات صحيحة.', 'error');
+    showToast(state.language === 'en' ? 'Please select a grade for at least one course with valid credits.' : 'يرجى اختيار الدرجة لمقرر واحد على الأقل بساعات صحيحة.', 'error');
     return;
   }
 
