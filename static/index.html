@@ -448,8 +448,8 @@
         <div class="modal-title-group">
           <i class="fa-solid fa-calculator modal-title-icon gpa-color"></i>
           <div>
-            <h3>حاسبة المعدل الجامعي الذكية</h3>
-            <small>حساب المعدل الفصلي والتراكمي مع تقدير مرتبة الشرف</small>
+            <h3 data-i18n="gpa_modal_title">حاسبة المعدل الجامعي الذكية</h3>
+            <small data-i18n="gpa_modal_sub">حساب المعدل الفصلي والتراكمي مع تقدير مرتبة الشرف</small>
           </div>
         </div>
         <button class="modal-close-btn" onclick="closeModal('gpa-modal')"><i class="fa-solid fa-xmark"></i></button>
@@ -457,21 +457,21 @@
 
       <div class="modal-body">
         <div class="gpa-scale-toggle">
-          <label>نظام السلم الأكاديمي:</label>
+          <label data-i18n="gpa_scale_label">نظام السلم الأكاديمي:</label>
           <div class="scale-options">
-            <button class="scale-btn active" id="scale-5-btn" onclick="setGpaScale(5.0)">من 5.0 (نظام الجامعات السعودية)</button>
-            <button class="scale-btn" id="scale-4-btn" onclick="setGpaScale(4.0)">من 4.0 (النظام الدولي)</button>
+            <button class="scale-btn active" id="scale-5-btn" onclick="setGpaScale(5.0)" data-i18n="gpa_scale_5">من 5.0 (نظام الجامعات السعودية)</button>
+            <button class="scale-btn" id="scale-4-btn" onclick="setGpaScale(4.0)" data-i18n="gpa_scale_4">من 4.0 (النظام الدولي)</button>
           </div>
         </div>
 
         <div class="gpa-prior-inputs">
           <div class="input-field">
-            <label>المعدل التراكمي السابق (إن وجد):</label>
-            <input type="number" id="prev-gpa" step="0.01" min="0" max="5.0" placeholder="مثلاً: 4.25">
+            <label data-i18n="gpa_prev_label">المعدل التراكمي السابق (إن وجد):</label>
+            <input type="number" id="prev-gpa" step="0.01" min="0" max="5.0" placeholder="مثلاً: 4.25" data-i18n-placeholder="gpa_prev_ph">
           </div>
           <div class="input-field">
-            <label>عدد الساعات المكتسبة السابقة:</label>
-            <input type="number" id="prev-credits" step="1" min="0" placeholder="مثلاً: 60">
+            <label data-i18n="gpa_prev_credits_label">عدد الساعات المكتسبة السابقة:</label>
+            <input type="number" id="prev-credits" step="1" min="0" placeholder="مثلاً: 60" data-i18n-placeholder="gpa_prev_credits_ph">
           </div>
         </div>
 
@@ -479,10 +479,10 @@
           <table class="courses-table" id="courses-table">
             <thead>
               <tr>
-                <th>اسم المقرر</th>
-                <th>الساعات (Credits)</th>
-                <th>الدرجة المتوقعة</th>
-                <th>إجراء</th>
+                <th data-i18n="gpa_col_name">اسم المقرر</th>
+                <th data-i18n="gpa_col_credits">الساعات (Credits)</th>
+                <th data-i18n="gpa_col_grade">الدرجة المتوقعة</th>
+                <th data-i18n="gpa_col_action">إجراء</th>
               </tr>
             </thead>
             <tbody id="courses-tbody">
@@ -492,21 +492,21 @@
         </div>
 
         <button class="add-course-btn" onclick="addCourseRow()">
-          <i class="fa-solid fa-plus"></i> إضافة مقرر دراسي جديد
+          <i class="fa-solid fa-plus"></i> <span data-i18n="gpa_add_course">إضافة مقرر دراسي جديد</span>
         </button>
 
         <!-- GPA Results Banner -->
         <div class="gpa-result-banner" id="gpa-result-banner" style="display: none;">
           <div class="gpa-stat">
-            <span class="stat-label">المعدل الفصلي</span>
+            <span class="stat-label" data-i18n="gpa_res_sem">المعدل الفصلي</span>
             <span class="stat-value" id="res-sem-gpa">--</span>
           </div>
           <div class="gpa-stat">
-            <span class="stat-label">المعدل التراكمي الجديد</span>
+            <span class="stat-label" data-i18n="gpa_res_cum">المعدل التراكمي الجديد</span>
             <span class="stat-value highlight" id="res-cum-gpa">--</span>
           </div>
           <div class="gpa-stat full-width">
-            <span class="stat-label">التقدير الأكاديمي</span>
+            <span class="stat-label" data-i18n="gpa_res_standing">التقدير الأكاديمي</span>
             <span class="stat-value standing-badge" id="res-standing">--</span>
           </div>
         </div>
@@ -514,8 +514,8 @@
       </div>
 
       <div class="modal-footer">
-        <button class="modal-btn secondary-btn" onclick="closeModal('gpa-modal')">إغلاق</button>
-        <button class="modal-btn primary-btn" onclick="calculateGPA()">احسب المعدل الآن</button>
+        <button class="modal-btn secondary-btn" onclick="closeModal('gpa-modal')" data-i18n="close_btn">إغلاق</button>
+        <button class="modal-btn primary-btn" onclick="calculateGPA()" data-i18n="gpa_calc_btn">احسب المعدل الآن</button>
       </div>
     </div>
   </div>
@@ -637,40 +637,68 @@
   </div>
 
 
-  <!-- 4b. Prerequisite Classifier Modal (Local BERT Model) -->
+  <!-- 4b. Prerequisite Classifier & Study Plan Modal -->
   <div class="modal-overlay" id="prereq-modal">
     <div class="modal-box prereq-modal-box">
       <div class="modal-header">
         <div class="modal-title-group">
           <i class="fa-solid fa-diagram-project modal-title-icon prereq-color"></i>
           <div>
-            <h3>محلل المتطلبات السابقة للمواد</h3>
-            <small>تصنيف توقيت المتطلب (سابق، متزامن، أو سابق/متزامن) عبر موديل BERT المحلي</small>
+            <h3 data-i18n="prereq_modal_title">محلل المتطلبات السابقة للمواد</h3>
+            <small data-i18n="prereq_modal_sub">متابعة الخطة الدراسية واجتياز المواد ومعرفة المتاح للتسجيل</small>
           </div>
         </div>
         <button class="modal-close-btn" onclick="closeModal('prereq-modal')"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <div class="modal-body">
-        <div class="quiz-topic-bar">
-          <input type="text" id="prereq-input" placeholder="مثال: BIOL 200 أو Concurrent enrollment in PHYS 101" onkeydown="if(event.key==='Enter') predictPrerequisite()">
-          <button class="primary-btn" id="prereq-submit-btn" onclick="predictPrerequisite()">تحليل</button>
+         <div class="prereq-tabs">
+          <button type="button" class="prereq-tab-btn active" id="prereq-tab-plan-btn" onclick="switchPrereqTab('plan')" data-i18n="prereq_tab_plan">الخطة الدراسية والمتطلبات</button>
+          <button type="button" class="prereq-tab-btn" id="prereq-tab-bert-btn" onclick="switchPrereqTab('bert')" data-i18n="prereq_tab_bert">تحليل نص المتطلب (BERT)</button>
         </div>
 
-        <div class="prereq-examples">
-          <span>أمثلة سريعة:</span>
-          <button type="button" class="prereq-chip" onclick="fillPrereqExample('BIOL 200')">BIOL 200</button>
-          <button type="button" class="prereq-chip" onclick="fillPrereqExample('AGSC 212 or ECON 203')">AGSC 212 or ECON 203</button>
-          <button type="button" class="prereq-chip" onclick="fillPrereqExample('Concurrent enrollment in PHYS 101')">Concurrent PHYS 101</button>
-        </div>
-
-        <div class="prereq-result-card" id="prereq-result-card" style="display: none;">
-          <div class="prereq-result-header">
-            <span class="prereq-badge" id="prereq-label-badge">before</span>
-            <span class="prereq-confidence" id="prereq-confidence">97.7%</span>
+       <!-- Tab 1: Study Plan & Pass Tracker -->
+        <div id="prereq-plan-tab" class="prereq-tab-panel">
+          <div class="prereq-summary-bar" id="prereq-summary-bar">
+            <div class="prereq-stat-pill">
+              <span data-i18n="prereq_stat_total">إجمالي المواد:</span>
+              <strong id="prereq-total-count">0</strong>
+            </div>
+            <div class="prereq-stat-pill passed">
+              <span data-i18n="prereq_stat_passed">المجتازة:</span>
+              <strong id="prereq-passed-count">0</strong>
+            </div>
+            <div class="prereq-stat-pill available">
+              <span data-i18n="prereq_stat_available">المتاحة الآن:</span>
+              <strong id="prereq-available-count">0</strong>
+            </div>
           </div>
-          <p class="prereq-desc" id="prereq-label-desc"></p>
-          <div class="prereq-probs" id="prereq-probs-list"></div>
+          <div id="prereq-levels-container" class="prereq-levels-container">
+            <!-- Populated dynamically by level -->
+          </div>
+        </div>
+
+        <!-- Tab 2: Local BERT Classifier -->
+        <div id="prereq-bert-tab" class="prereq-tab-panel" style="display: none;">
+          <div class="quiz-topic-bar">
+            <input type="text" id="prereq-input" placeholder="مثال: BIOL 200 أو Concurrent enrollment in PHYS 101" data-i18n-placeholder="prereq_input_ph" onkeydown="if(event.key==='Enter') predictPrerequisite()">
+            <button class="primary-btn" id="prereq-submit-btn" onclick="predictPrerequisite()" data-i18n="prereq_analyze_btn">تحليل</button>
+          </div>
+          
+          <div class="prereq-examples">
+            <span data-i18n="prereq_examples_label">أمثلة سريعة:</span>
+            <button type="button" class="prereq-chip" onclick="fillPrereqExample('BIOL 200')">BIOL 200</button>
+            <button type="button" class="prereq-chip" onclick="fillPrereqExample('AGSC 212 or ECON 203')">AGSC 212 or ECON 203</button>
+            <button type="button" class="prereq-chip" onclick="fillPrereqExample('Concurrent enrollment in PHYS 101')">Concurrent PHYS 101</button>
+          </div>
+          <div class="prereq-result-card" id="prereq-result-card" style="display: none;">
+            <div class="prereq-result-header">
+              <span class="prereq-badge" id="prereq-label-badge">before</span>
+              <span class="prereq-confidence" id="prereq-confidence">97.7%</span>
+            </div>
+            <p class="prereq-desc" id="prereq-label-desc"></p>
+            <div class="prereq-probs" id="prereq-probs-list"></div>
+          </div>
         </div>
       </div>
     </div>
