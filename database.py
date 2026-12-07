@@ -9,7 +9,7 @@ except ImportError:
     from .auth import get_password_hash, verify_password
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "Dalil.db")
+DB_PATH = os.path.join(BASE_DIR, "unimate.db")
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
 
@@ -103,6 +103,7 @@ def init_db():
                     PRIMARY KEY (user_id, course_id)
                 );
             """)
+
         # Seed default student demo account if missing
         cur.execute(f"SELECT id FROM users WHERE student_id = {param}", ("0000000",))
         if not cur.fetchone():
@@ -233,8 +234,10 @@ def update_user_major(user_id: int, new_major: str) -> bool:
         )
         conn.commit()
         return True
-        finally:
+    finally:
         conn.close()
+
+
 def get_user_passed_courses(user_id: int) -> list:
     """Returns a list of course_ids that the user has marked as passed."""
     conn, db_type = get_db_connection()
@@ -248,6 +251,8 @@ def get_user_passed_courses(user_id: int) -> list:
         return [row["course_id"] for row in cur.fetchall()]
     finally:
         conn.close()
+
+
 def set_user_passed_course(user_id: int, course_id: str, passed: bool) -> list:
     """Marks or unmarks a course as passed for a user and returns updated list."""
     conn, db_type = get_db_connection()
@@ -272,6 +277,14 @@ def set_user_passed_course(user_id: int, course_id: str, passed: bool) -> list:
         else:
             cur.execute(
                 f"DELETE FROM user_passed_courses WHERE user_id = {param} AND course_id = {param}",
+                (user_id, course_id)
+            )
+        conn.commit()
+        cur.execute(
+            f"SELECT course_id FROM user_passed_courses WHERE user_id = {param}",
+            (user_id,)
+        )
+        return [row["course_id"] for row in cur.fetchall()]
     finally:
         conn.close()
 
