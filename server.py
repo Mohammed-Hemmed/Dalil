@@ -1,5 +1,5 @@
 """
-Dalil - Smart University Assistant Backend (FastAPI)
+UNIMATE - Smart University Assistant Backend (FastAPI)
 Modularized: auth.py for JWT/Bcrypt, database.py for SQL (SQLite or Postgres), ai_model.py for AI.
 """
 
@@ -40,21 +40,21 @@ except ImportError:
 
 try:
     import ai_model
-    print("[Dalil] Successfully loaded AI model from ai_model.py")
+    print("[UNIMATE] Successfully loaded AI model from ai_model.py")
 except Exception as err:
-    print(f"[Dalil WARNING] Failed to import ai_model: {err}")
-    class MockDalilAI:
+    print(f"[UNIMATE WARNING] Failed to import ai_model: {err}")
+    class MockUnimateAI:
         def predict(self, prompt: str, major: str = "عام", language: str = "ar") -> str:
             return (
-                f"### 🎓 مرحباً بك في Dalil ({major})\n\n"
+                f"### 🎓 مرحباً بك في UNIMATE ({major})\n\n"
                 f"تم استلام استفسارك: **{prompt}**\n\n"
                 f"> *تنبيه:* تعذر تشغيل الموديل، السبب: `{err}`"
             )
     class MockAIModule:
-        DalilAI = MockDalilAI
+        UnimateAI = MockUnimateAI
         @staticmethod
         def get_ai_response(prompt: str, major: str = "عام", language: str = "ar") -> str:
-            return MockDalilAI().predict(prompt, major, language)
+            return MockUnimateAI().predict(prompt, major, language)
     ai_model = MockAIModule()
 
 try:
@@ -117,7 +117,7 @@ def get_integrated_assistant() -> IntegratedAssistant:
 # FastAPI app configuration
 # -----------------------------------------------------------------
 app = FastAPI(
-    title="Dalil API",
+    title="UNIMATE API",
     description="Smart University Assistant Backend with SQL Auth & Python AI Engine",
     version="2.0.0",
 )
@@ -147,6 +147,7 @@ app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 # -----------------------------------------------------------------
 security = HTTPBearer()
 optional_security = HTTPBearer(auto_error=False)
+
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> Dict[str, Any]:
     token = credentials.credentials
     payload = decode_access_token(token)
@@ -156,7 +157,6 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     if not user:
         raise HTTPException(status_code=401, detail="المستخدم غير موجود")
     return user
-
 
 
 def get_optional_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security)) -> Optional[Dict[str, Any]]:
@@ -193,22 +193,9 @@ class ChatRequest(BaseModel):
     major: Optional[str] = "علوم الحاسب وتقنية المعلومات"
     language: Optional[str] = "ar"
     session_id: Optional[str] = "default"
-    memory_namespace: Optional[str] = "default"
     use_rag: Optional[bool] = True
     top_k: Optional[int] = 5
     source_filter: Optional[str] = None
-
-class MemoryUpsertRequest(BaseModel):
-    key: str
-    content: str
-    category: Optional[str] = "fact"
-    namespace: Optional[str] = "default"
-
-class MemoryUpdateRequest(BaseModel):
-    content: Optional[str] = None
-    key: Optional[str] = None
-    category: Optional[str] = None
-    namespace: Optional[str] = "default"
 
 class RagQueryRequest(BaseModel):
     query: str
@@ -308,7 +295,7 @@ async def login(data: LoginRequest):
     user = database.login_user(student_id, password)
     if not user:
         raise HTTPException(status_code=401, detail="الرقم الجامعي أو كلمة المرور غير صحيحة")
-   token = create_access_token({"sub": user["id"], "student_id": user["student_id"], "username": user.get("username", user["student_id"])})
+    token = create_access_token({"sub": user["id"], "student_id": user["student_id"], "username": user.get("username", user["student_id"])})
     return {
         "success": True,
         "message": "تم تسجيل الدخول بنجاح",
@@ -341,8 +328,10 @@ def _build_student_plan_context(user: Optional[Dict[str, Any]], language: str) -
     courses = _load_study_plan_courses()
     if not courses:
         return ""
+
     use_en = (language or "ar").lower() == "en"
     total_credits = sum(c["credit"] for c in courses)
+
     if not user:
         lines = [
             "Official Study Plan Overview (guest user, no passed courses recorded yet):",
@@ -353,11 +342,13 @@ def _build_student_plan_context(user: Optional[Dict[str, Any]], language: str) -
             prereq_str = ", ".join(c["prerequisites"]) if c["prerequisites"] else "None"
             lines.append(f"- [L{c['level']}] {c['course_id']} | {name} ({c['credit']} cr) | Prereqs: {prereq_str}")
         return "\n".join(lines)
+
     passed_ids = set(database.get_user_passed_courses(user["id"]))
     passed_list = []
     available_list = []
     locked_list = []
     passed_credits = 0
+
     for c in courses:
         cid = c["course_id"]
         name = c["name_en"] if use_en else c["name_ar"]
@@ -371,6 +362,18 @@ def _build_student_plan_context(user: Optional[Dict[str, Any]], language: str) -
                 available_list.append(f"[L{c['level']}] {cid} ({name}, {c['credit']} cr)")
             else:
                 locked_list.append(f"[L{c['level']}] {cid} ({name}, {c['credit']} cr) — missing: {', '.join(missing)}")
+
+    lines = [
+        f"Logged-in Student: {user.get('full_name', '')} (ID: {user.get('student_id', '')}, Major: {user.get('major', '')})",
+        f"Study Plan Progress: {len(passed_list)}/{len(courses)} courses passed ({passed_credits}/{total_credits} credits).",
+        "Passed courses: " + ("; ".join(passed_list) if passed_list else "None yet"),
+        "Available courses (prerequisites satisfied, ready to register): " + ("; ".join(available_list) if available_list else "None"),
+        "Locked courses (missing prerequisites): " + ("; ".join(locked_list) if locked_list else "None"),
+        "Use this exact student progress when advising on course registration, remaining courses, or graduation plan.",
+    ]
+    return "\n".join(lines)
+
+
 @app.post("/api/chat")
 async def chat_endpoint(
     data: ChatRequest,
@@ -383,7 +386,6 @@ async def chat_endpoint(
     major = data.major or "عام"
     language = data.language or "ar"
     session_id = (data.session_id or "default").strip() or "default"
-    memory_namespace = (data.memory_namespace or "default").strip() or "default"
     use_rag = True if data.use_rag is None else bool(data.use_rag)
     top_k = max(1, min(int(data.top_k or 5), 20))
 
@@ -395,13 +397,12 @@ async def chat_endpoint(
     )
     if plan_context:
         system_extra = f"{system_extra}\n\n{plan_context}"
-        
+
     try:
         assistant = get_integrated_assistant()
         result = assistant.ask(
             query,
             session_id=session_id,
-            memory_namespace=memory_namespace,
             top_k=top_k,
             use_rag=use_rag,
             system_extra=system_extra,
@@ -415,10 +416,9 @@ async def chat_endpoint(
             "model": result.model,
             "citations": result.citations,
             "retrieved_count": len(result.retrieved_chunks),
-            "memory_updates": result.memory_updates,
         }
     except Exception as exc:
-        print(f"[Dalil RAG+CHAT WARNING] Falling back to legacy ai_model: {exc}")
+        print(f"[UNIMATE RAG+CHAT WARNING] Falling back to legacy ai_model: {exc}")
         reply = ai_model.get_ai_response(
             prompt=query,
             major=major,
@@ -451,62 +451,6 @@ async def get_chat_memory(session_id: str):
         "total_messages_seen": state.total_messages_seen,
         "updated_at": state.updated_at,
     }
-
-
-@app.get("/api/memory")
-async def list_persistent_memory(namespace: str = "default"):
-    assistant = get_integrated_assistant()
-    items = assistant.context_manager.memory_store.list_items(namespace)
-    return {
-        "namespace": namespace,
-        "count": len(items),
-        "items": [item.to_dict() for item in items],
-    }
-
-
-@app.post("/api/memory")
-async def upsert_persistent_memory(data: MemoryUpsertRequest):
-    if not data.key.strip() or not data.content.strip():
-        raise HTTPException(status_code=400, detail="Key and content are required")
-    assistant = get_integrated_assistant()
-    item = assistant.context_manager.memory_store.upsert_item(
-        data.namespace or "default",
-        key=data.key,
-        content=data.content,
-        category=data.category or "fact",
-    )
-    return {"success": True, "item": item.to_dict()}
-
-
-@app.put("/api/memory/{memory_id}")
-async def update_persistent_memory(memory_id: str, data: MemoryUpdateRequest):
-    assistant = get_integrated_assistant()
-    updated = assistant.context_manager.memory_store.update_by_id(
-        data.namespace or "default",
-        memory_id,
-        content=data.content,
-        key=data.key,
-        category=data.category,
-    )
-    if updated is None:
-        raise HTTPException(status_code=404, detail="Memory item not found")
-    return {"success": True, "item": updated.to_dict()}
-
-
-@app.delete("/api/memory/{memory_id}")
-async def delete_persistent_memory(memory_id: str, namespace: str = "default"):
-    assistant = get_integrated_assistant()
-    deleted = assistant.context_manager.memory_store.delete_item(namespace, memory_id)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Memory item not found")
-    return {"success": True, "deleted": memory_id}
-
-
-@app.delete("/api/memory")
-async def clear_persistent_memory(namespace: str = "default"):
-    assistant = get_integrated_assistant()
-    assistant.context_manager.memory_store.clear(namespace)
-    return {"success": True, "namespace": namespace}
 
 # -----------------------------------------------------------------
 # Local BERT Prerequisite Timing Classifier (ML)
@@ -601,13 +545,18 @@ async def predict_prerequisite(data: PrereqRequest):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"خطأ في تشغيل الموديل المحلي: {str(e)}")
+
+
 class PassedCourseRequest(BaseModel):
     course_id: str
     passed: bool = True
+
+
 def _load_study_plan_courses() -> List[Dict[str, Any]]:
     """Loads and merges Arabic (Study_Plan.csv) and English (Study_Plan_EN.csv) study plans."""
     ar_path = os.path.join(BASE_DIR, "Study_Plan.csv")
     en_path = os.path.join(BASE_DIR, "Study_Plan_EN.csv")
+
     en_names: Dict[str, str] = {}
     if os.path.exists(en_path):
         with open(en_path, "r", encoding="utf-8-sig") as f:
@@ -615,9 +564,65 @@ def _load_study_plan_courses() -> List[Dict[str, Any]]:
                 cid = (row.get("Course_ID") or "").strip()
                 if cid:
                     en_names[cid] = (row.get("Course_Name") or "").strip()
+
     courses: List[Dict[str, Any]] = []
     source_path = ar_path if os.path.exists(ar_path) else en_path
     if not os.path.exists(source_path):
+        return courses
+
+    with open(source_path, "r", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            cid = (row.get("Course_ID") or "").strip()
+            if not cid:
+                continue
+            name_ar = (row.get("Course_Name") or "").strip()
+            name_en = en_names.get(cid, name_ar)
+            try:
+                credit = int(float(row.get("Credit") or 0))
+            except ValueError:
+                credit = 0
+            try:
+                level = int(float(row.get("Level") or 1))
+            except ValueError:
+                level = 1
+            raw_prereq = (row.get("Prerequisite") or "").strip()
+            if not raw_prereq or raw_prereq.upper() == "NULL":
+                prereqs: List[str] = []
+            else:
+                prereqs = [p.strip() for p in raw_prereq.split(",") if p.strip() and p.strip().upper() != "NULL"]
+
+            courses.append({
+                "course_id": cid,
+                "name_ar": name_ar,
+                "name_en": name_en,
+                "credit": credit,
+                "level": level,
+                "prerequisites": prereqs,
+            })
+    return courses
+
+
+@app.get("/api/study-plan")
+async def get_study_plan():
+    return {"courses": _load_study_plan_courses()}
+
+
+@app.get("/api/prereq/passed")
+async def get_passed_courses(current_user: Dict[str, Any] = Depends(get_current_user)):
+    passed = database.get_user_passed_courses(current_user["id"])
+    return {"passed_courses": passed}
+
+
+@app.post("/api/prereq/passed")
+async def update_passed_course(
+    data: PassedCourseRequest,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    cid = (data.course_id or "").strip()
+    if not cid:
+        raise HTTPException(status_code=400, detail="Course ID is required")
+    passed = database.set_user_passed_course(current_user["id"], cid, data.passed)
+    return {"passed_courses": passed}
 
 # -----------------------------------------------------------------
 # GPA calculator (unchanged logic, just kept here)
@@ -1055,7 +1060,7 @@ async def serve_index():
     if os.path.exists(index_path):
         with open(index_path, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
-    return HTMLResponse("<h1>Dalil is starting up… Please refresh in a moment.</h1>")
+    return HTMLResponse("<h1>Unimate is starting up… Please refresh in a moment.</h1>")
 
 @app.get("/api/health")
 async def health_check():
@@ -1072,7 +1077,7 @@ async def health_check():
         rag_info = {"rag_error": str(exc)}
     return {
         "status": "ok",
-        "app": "Dalil",
+        "app": "UNIMATE",
         "version": "2.1.0",
         "database": db_status,
         **rag_info,
