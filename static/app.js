@@ -1344,19 +1344,69 @@ function addDefaultCourseRows() {
   if (!tbody) return;
   tbody.innerHTML = '';
   const initial = [
-    { name: 'مقرر 1', credits: 3, grade: 'A+' },
-    { name: 'مقرر 2', credits: 3, grade: 'A' },
-    { name: 'مقرر 3', credits: 2, grade: 'B+' },
-    { name: 'مقرر 4', credits: 3, grade: 'B' }
-  ];
-  initial.forEach(c => addCourseRow(c.name, c.credits, c.grade));
+const levelsMap = new Map();
+  courses.forEach(c => {
+    const lvl = c.level || 1;
+    if (!levelsMap.has(lvl)) levelsMap.set(lvl, []);
+    levelsMap.get(lvl).push(c);
+  });
+  const sortedLevels = Array.from(levelsMap.keys()).sort((a, b) => a - b);
+  sortedLevels.forEach(lvl => {
+    const divider = document.createElement('tr');
+    divider.className = 'gpa-level-divider';
+    divider.setAttribute('data-level', String(lvl));
+    divider.innerHTML = `
+      <td colspan="4">
+        <div class="gpa-level-badge">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>${escapeHtml(getLevelLabel(lvl))}</span>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(divider);
+    levelsMap.get(lvl).forEach(course => {
+      const displayName = state.language === 'en' ? (course.name_en || course.name_ar) : (course.name_ar || course.name_en);
+      addCourseRow(displayName, course.credit, 'A+', course.course_id);
+    });
+  });
 }
 
-function addCourseRow(name = '', credits = 3, grade = 'A+') {
+function refreshGpaLanguage() {
   const tbody = document.getElementById('courses-tbody');
+   if (!tbody) return;
+  const emptyCell = tbody.querySelector('.gpa-empty-cell');
+  if (emptyCell) {
+    emptyCell.textContent = i18n[state.language]?.gpa_empty_hint || '';
+  }
+  tbody.querySelectorAll('tr.gpa-level-divider').forEach(row => {
+    const lvl = row.getAttribute('data-level');
+    const span = row.querySelector('.gpa-level-badge span');
+    if (span && lvl) span.textContent = getLevelLabel(lvl);
+  });
+  if (Array.isArray(state.studyPlan) && state.studyPlan.length > 0) {
+    const planById = new Map(state.studyPlan.map(c => [c.course_id, c]));
+    tbody.querySelectorAll('tr.course-row[data-course-id]').forEach(row => {
+      const cid = row.getAttribute('data-course-id');
+      const course = planById.get(cid);
+      const input = row.querySelector('.course-name-input');
+      if (course && input) {
+        input.value = state.language === 'en' ? (course.name_en || course.name_ar) : (course.name_ar || course.name_en);
+      }
+    });
+  }
+}
+function addCourseRow(name = '', credits = 3, grade = 'A+', courseId = '') {
+  const tbody = document.getElementById('courses-tbody');
+  if (!tbody) return;
+  const emptyRow = tbody.querySelector('.gpa-empty-row');
+  if (emptyRow) emptyRow.remove();
+  const placeholder = state.language === 'en' ? 'Course name' : 'اسم المادة';
+  const deleteTitle = state.language === 'en' ? 'Delete' : 'حذف';
   const tr = document.createElement('tr');
+  tr.className = 'course-row';
+  if (courseId) tr.setAttribute('data-course-id', courseId);
   tr.innerHTML = `
-    <td><input type="text" class="course-name-input" value="${escapeHtml(name)}" placeholder="اسم المادة"></td>
+    <td><input type="text" class="course-name-input" value="${escapeHtml(name)}" placeholder="${placeholder}"></td>
     <td><input type="number" class="course-credits-input" value="${credits}" min="1" max="12"></td>
     <td>
       <select class="course-grade-select">
@@ -1364,7 +1414,7 @@ function addCourseRow(name = '', credits = 3, grade = 'A+') {
       </select>
     </td>
     <td>
-      <button class="icon-btn" onclick="this.closest('tr').remove()" style="color: #ef4444;" title="حذف">
+      <button class="icon-btn" onclick="this.closest('tr').remove()" style="color: #ef4444;" title="${deleteTitle}">
         <i class="fa-solid fa-trash-can"></i>
       </button>
     </td>
@@ -1379,11 +1429,11 @@ async function calculateGPA() {
   const prevGpa = parseFloat(document.getElementById('prev-gpa').value) || 0;
   const prevCredits = parseFloat(document.getElementById('prev-credits').value) || 0;
 
-  const rows = document.querySelectorAll('#courses-tbody tr');
+  const rows = document.querySelectorAll('#courses-tbody tr.course-row');
   const courses = [];
 
   rows.forEach(r => {
-    const name = r.querySelector('.course-name-input').value.trim() || 'مقرر';
+    const name = r.querySelector('.course-name-input').value.trim() || (state.language === 'en' ? 'Course' : 'مقرر');
     const credits = parseFloat(r.querySelector('.course-credits-input').value) || 0;
     const grade = r.querySelector('.course-grade-select').value;
     if (credits > 0) {
@@ -1392,7 +1442,7 @@ async function calculateGPA() {
   });
 
   if (courses.length === 0) {
-    showToast('يرجى إضافة مقرر واحد على الأقل بساعات صحيحة.', 'error');
+    showToast(state.language === 'en' ? 'Please add at least one course with valid credits.' : 'يرجى إضافة مقرر واحد على الأقل بساعات صحيحة.', 'error');
     return;
   }
 
@@ -1490,62 +1540,6 @@ function playTimerSound() {
   if (audio) {
     audio.play().catch(() => {});
   }
-}
-
-/* ===================================================================
-   FLASHCARDS (3D FLIP)
-   =================================================================== */
-function openFlashcardsModal() {
-  openModal('flashcards-modal');
-}
-
-async function requestFlashcards(topic = '') {
-  const input = document.getElementById('flashcard-topic-input');
-  const queryTopic = topic || (input ? input.value.trim() : '') || 'مفاهيم جامعية';
-
-  try {
-    const res = await fetch('/api/flashcards/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic: queryTopic })
-    });
-    const data = await res.json();
-    currentDeck = data.flashcards;
-    currentCardIndex = 0;
-    renderCurrentFlashcard();
-  } catch (err) {
-    showToast('تعذر تحميل البطاقات', 'error');
-  }
-}
-
-function renderCurrentFlashcard() {
-  if (!currentDeck || currentDeck.length === 0) return;
-  const card = currentDeck[currentCardIndex];
-
-  document.getElementById('fc-question').textContent = card.question;
-  document.getElementById('fc-answer').textContent = card.answer;
-  document.getElementById('fc-category').textContent = card.category;
-  document.getElementById('fc-counter').textContent = `${currentCardIndex + 1} / ${currentDeck.length}`;
-
-  const inner = document.getElementById('flashcard-inner');
-  if (inner) inner.classList.remove('flipped');
-}
-
-function flipFlashcard() {
-  const inner = document.getElementById('flashcard-inner');
-  if (inner) inner.classList.toggle('flipped');
-}
-
-function nextFlashcard() {
-  if (currentDeck.length === 0) return;
-  currentCardIndex = (currentCardIndex + 1) % currentDeck.length;
-  renderCurrentFlashcard();
-}
-
-function prevFlashcard() {
-  if (currentDeck.length === 0) return;
-  currentCardIndex = (currentCardIndex - 1 + currentDeck.length) % currentDeck.length;
-  renderCurrentFlashcard();
 }
 
 /* ===================================================================
@@ -1687,12 +1681,48 @@ function escapeHtml(text) {
 
 
 /* ===================================================================
-   PREREQUISITE TIMING CLASSIFIER (LOCAL BERT MODEL)
+      PREREQUISITE ANALYZER & STUDY PLAN TRACKER
    =================================================================== */
-function openPrereqModal() {
+async function openPrereqModal() {
   openModal('prereq-modal');
-  const input = document.getElementById('prereq-input');
-  if (input) setTimeout(() => input.focus(), 100);
+          statusText = isEn ? 'Available' : 'متاحة';
+      }
+      return `
+        <div class="prereq-course-card ${statusClass}">
+          <div class="prereq-course-main">
+            <div class="prereq-course-top">
+              <span class="prereq-course-code">${escapeHtml(c.course_id)}</span>
+              <span class="prereq-course-name">${escapeHtml(name)}</span>
+              <span class="prereq-course-credits">${escapeHtml(creditsText)}</span>
+            </div>
+            <div class="prereq-course-meta">
+              <div class="prereq-course-reqs">${prereqHtml}</div>
+              <span class="prereq-status-pill ${statusClass}">${escapeHtml(statusText)}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="prereq-pass-btn ${c.isPassed ? 'passed' : ''}"
+            onclick="toggleCoursePassed('${escapeHtml(c.course_id)}')"
+          >
+            ${c.isPassed ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-regular fa-circle"></i>'}
+            <span>${escapeHtml(passBtnLabel)}</span>
+          </button>
+        </div>
+      `;
+    }).join('');
+    return `
+      <div class="prereq-level-group">
+        <div class="prereq-level-header">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>${escapeHtml(levelTitle)}</span>
+        </div>
+        <div class="prereq-level-courses">
+          ${cardsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function fillPrereqExample(text) {
