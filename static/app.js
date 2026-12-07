@@ -16,7 +16,9 @@ const state = {
   isGenerating: false,
   speechSynth: window.speechSynthesis || null,
   recognition: null,
-  isRecording: false
+  isRecording: false,
+  studyPlan:[],
+  passedCourses:[]
 };
 
 // Pomodoro State
@@ -69,7 +71,37 @@ const i18n = {
     input_placeholder: 'اكتب سؤالك، واجبك، أو الصق محتوى المحاضرة هنا... (Enter للإرسال)',
     disclaimer: 'قد يخطئ Dalil أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.',
     copied: 'تم النسخ!',
-    copy: 'نسخ'
+    copy: 'نسخ',
+    close_btn: 'إغلاق',
+    gpa_modal_title: 'حاسبة المعدل الجامعي الذكية',
+    gpa_modal_sub: 'حساب المعدل الفصلي والتراكمي مع تقدير مرتبة الشرف',
+    gpa_scale_label: 'نظام السلم الأكاديمي:',
+    gpa_scale_5: 'من 5.0 (نظام الجامعات السعودية)',
+    gpa_scale_4: 'من 4.0 (النظام الدولي)',
+    gpa_prev_label: 'المعدل التراكمي السابق (إن وجد):',
+    gpa_prev_ph: 'مثلاً: 4.25',
+    gpa_prev_credits_label: 'عدد الساعات المكتسبة السابقة:',
+    gpa_prev_credits_ph: 'مثلاً: 60',
+    gpa_col_name: 'اسم المقرر',
+    gpa_col_credits: 'الساعات (Credits)',
+    gpa_col_grade: 'الدرجة المتوقعة',
+    gpa_col_action: 'إجراء',
+    gpa_add_course: 'إضافة مقرر دراسي جديد',
+    gpa_res_sem: 'المعدل الفصلي',
+    gpa_res_cum: 'المعدل التراكمي الجديد',
+    gpa_res_standing: 'التقدير الأكاديمي',
+    gpa_calc_btn: 'احسب المعدل الآن',
+    gpa_empty_hint: 'سجّل دخولك لتحميل مواد خطتك الدراسية تلقائياً، أو أضف مقرراً يدوياً.',
+    prereq_modal_title: 'محلل المتطلبات السابقة للمواد',
+    prereq_modal_sub: 'متابعة الخطة الدراسية واجتياز المواد ومعرفة المتاح للتسجيل',
+    prereq_tab_plan: 'الخطة الدراسية والمتطلبات',
+    prereq_tab_bert: 'تحليل نص المتطلب (BERT)',
+    prereq_stat_total: 'إجمالي المواد:',
+    prereq_stat_passed: 'المجتازة:',
+    prereq_stat_available: 'المتاحة الآن:',
+    prereq_input_ph: 'مثال: BIOL 200 أو Concurrent enrollment in PHYS 101',
+    prereq_analyze_btn: 'تحليل',
+    prereq_examples_label: 'أمثلة سريعة:'
   },
   en: {
     tagline: 'Your smart university assistant',
@@ -105,7 +137,37 @@ const i18n = {
     input_placeholder: 'Ask a question, paste lecture slides, or describe your assignment... (Enter to send)',
     disclaimer: 'Dalil may produce errors. Always verify with official course syllabi and scholarly textbooks.',
     copied: 'Copied!',
-    copy: 'Copy'
+    copy: 'Copy',
+    close_btn: 'Close',
+    gpa_modal_title: 'Smart University GPA Calculator',
+    gpa_modal_sub: 'Calculate semester & cumulative GPA with academic standing',
+    gpa_scale_label: 'GPA Scale:',
+    gpa_scale_5: '5.0 Scale (Saudi Universities)',
+    gpa_scale_4: '4.0 Scale (International)',
+    gpa_prev_label: 'Previous Cumulative GPA (optional):',
+    gpa_prev_ph: 'e.g. 4.25',
+    gpa_prev_credits_label: 'Previous Earned Credits:',
+    gpa_prev_credits_ph: 'e.g. 60',
+    gpa_col_name: 'Course Name',
+    gpa_col_credits: 'Credits',
+    gpa_col_grade: 'Expected Grade',
+    gpa_col_action: 'Action',
+    gpa_add_course: 'Add New Course',
+    gpa_res_sem: 'Semester GPA',
+    gpa_res_cum: 'New Cumulative GPA',
+    gpa_res_standing: 'Academic Standing',
+    gpa_calc_btn: 'Calculate GPA Now',
+    gpa_empty_hint: 'Log in to automatically load your study plan courses, or add a course manually.',
+    prereq_modal_title: 'Prerequisites Analyzer',
+    prereq_modal_sub: 'Track your study plan, mark passed courses, and check course eligibility',
+    prereq_tab_plan: 'Study Plan & Prerequisites',
+    prereq_tab_bert: 'Text Analyzer (BERT)',
+    prereq_stat_total: 'Total Courses:',
+    prereq_stat_passed: 'Passed:',
+    prereq_stat_available: 'Available Now:',
+    prereq_input_ph: 'e.g. BIOL 200 or Concurrent enrollment in PHYS 101',
+    prereq_analyze_btn: 'Analyze',
+    prereq_examples_label: 'Quick examples:'
   }
 };
 
@@ -118,7 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMarkedRenderer();
   initSpeechRecognition();
   setupSidebarEventListeners();
-  addDefaultCourseRows();
+  clearGpaCourses();
 
   // Populate first flashcard deck
   requestFlashcards("أساسيات التخصص الجامعي");
@@ -990,6 +1052,8 @@ function setLanguage(lang) {
 
   if (typeof renderChatHistoryList === 'function') renderChatHistoryList();
   if (typeof updateAuthUI === 'function') updateAuthUI(state.currentUser);
+  if (typeof refreshGpaLanguage ==='function')refreshGpaLanguage();
+  if (typeof renderPrereqPlan === 'function') renderPrereqPlan();
 }
 
 /* ===================================================================
@@ -1229,6 +1293,8 @@ function updateAuthUI(user) {
 
     if (settingsName) settingsName.textContent = user.full_name;
     if (settingsUsername) settingsUsername.textContent = user.student_id ? `الرقم الجامعي: ${user.student_id}` : `@${user.username}`;
+    if (typeof loadStudyPlanIntoGPA === 'function') loadStudyPlanIntoGPA();
+    if (typeof loadPassedCourses === 'function') loadPassedCourses();
   } else {
     // Guest
     if (displayNameEl) displayNameEl.textContent = i18n[state.language]?.guest_name || 'طالب جامعي';
@@ -1243,6 +1309,9 @@ function updateAuthUI(user) {
 
     if (settingsName) settingsName.textContent = i18n[state.language]?.guest_name || 'طالب جامعي';
     if (settingsUsername) settingsUsername.textContent = '@student';
+
+    if (typeof clearGpaCourses === 'function') clearGpaCourses();
+    if (typeof loadPassedCourses === 'function') loadPassedCourses():
   }
 }
 
@@ -1291,8 +1360,30 @@ async function saveSettings() {
    =================================================================== */
 let currentGpaScale = 5.0;
 
+async function fetchStudyPlan() {
+  if (Array.isArray(state.studyPlan) && state.studyPlan.length > 0) {
+    return state.studyPlan;
+  }
+  try {
+    const res = await fetch('/api/study-plan');
+    if (!res.ok) throw new Error('Failed to load study plan');
+    const data = await res.json();
+    state.studyPlan = Array.isArray(data.courses) ? data.courses : [];
+    return state.studyPlan;
+  } catch (err) {
+    console.warn('Study plan load error:', err);
+    return [];
+  }
+}
+
 function openGpaModal() {
   openModal('gpa-modal');
+  if (state.currentUser) {
+    const tbody = document.getElementById('courses-tbody');
+    if (tbody && tbody.querySelectorAll('tr.course-row').length === 0) {
+      loadStudyPlanIntoGPA();
+    }
+  }
 }
 
 function setGpaScale(scale) {
@@ -1338,10 +1429,33 @@ function getGradeOptionsHTML(scale) {
     `;
   }
 }
-
-function addDefaultCourseRows() {
+function clearGpaCourses(){
   const tbody = document.getElementById('courses-tbody');
   if (!tbody) return;
+  const hint = i18n[state.language]?.gpa_empty_hint || 'سجّل دخولك لتحميل مواد خطتك الدراسية تلقائياً، أو أضف مقرراً يدوياً.';
+  tbody.innerHTML = `
+    <tr class="gpa-empty-row">
+      <td colspan="4" class="gpa-empty-cell">${escapeHtml(hint)}</td>
+    </tr>
+  `;
+  const banner = document.getElementById('gpa-result-banner');
+  if (banner) banner.style.display = 'none';
+}
+function getLevelLabel(level) {
+  return state.language === 'en' ? `Level ${level}` : `المستوى ${level}`;
+}
+async function loadStudyPlanIntoGPA() {
+  const tbody = document.getElementById('courses-tbody');
+  if (!tbody) return;
+  const courses = await fetchStudyPlan();
+  if (!state.currentUser) {
+    clearGpaCourses();
+    return;
+  }
+  if (!courses.length) {
+    clearGpaCourses();
+    return;
+  }
   tbody.innerHTML = '';
   const initial = [
 const levelsMap = new Map();
