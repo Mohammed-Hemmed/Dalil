@@ -2,13 +2,13 @@
 UNIMATE - Smart University Assistant Backend (FastAPI)
 Modularized: auth.py for JWT/Bcrypt, database.py for SQL (SQLite or Postgres), ai_model.py for AI.
 """
-
+import asyncio
 import csv
 import os
 import re
 import sys
 from pathlib import Path
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Union
 
 from fastapi import FastAPI, HTTPException, Header, Depends, UploadFile, File, Body, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -195,7 +195,7 @@ class ChatRequest(BaseModel):
     session_id: Optional[str] = "default"
     use_rag: Optional[bool] = True
     top_k: Optional[int] = 5
-    source_filter: Optional[str] = None
+    source_filter: Optional[Union[str, List[str]]] = None
 
 class RagQueryRequest(BaseModel):
     query: str
@@ -817,12 +817,11 @@ def _process_uploaded_file(
 
         if index_rag:
             try:
-                for page_no, page_txt in native_pages:
+                if native_text:
                     chunks_indexed += assistant.rag_engine.ingest_text(
-                        page_txt,
+                        native_text,
                         source=str(saved_path),
                         modality="pdf_text",
-                        page_or_frame=page_no,
                         extra_metadata={"file_extension": ".pdf"},
                     )
                 if ocr_records:
@@ -854,7 +853,8 @@ async def upload_document(
         saved_path = _safe_upload_path(file.filename or "uploaded_file")
         saved_path.write_bytes(content)
 
-        processed = _process_uploaded_file(
+        processed = await asyncio.to_thread( 
+            _process_uploaded_file,
             saved_path,
             force_ocr=force_ocr,
             index_rag=index_rag,
