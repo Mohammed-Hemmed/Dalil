@@ -30,7 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css?v=20261213_2">
+  <link rel="stylesheet" href="/static/style.css?v=20261213_4">
 </head>
 <body class="light-mode" id="app-body">
   
@@ -242,12 +242,17 @@
       <footer class="chat-input-wrapper">
         <div class="chat-input-inner">
           
-          <!-- Attachment Preview Badge -->
+          <!-- Attachment Preview Card -->
           <div class="attachment-preview-bar" id="attachment-preview-bar" style="display: none;">
-            <div class="attachment-badge">
-              <i class="fa-solid fa-file-lines"></i>
-              <span id="attachment-filename">lecture_notes.pdf</span>
-              <button class="remove-attachment-btn" onclick="clearAttachment()" title="إزالة الملف">
+            <div class="attachment-badge" id="attachment-card">
+              <div class="attachment-thumb" id="attachment-thumb">
+                <i class="fa-solid fa-file-lines"></i>
+              </div>
+              <div class="attachment-info">
+                <span class="attachment-name" id="attachment-filename">lecture_notes.pdf</span>
+                <div class="attachment-meta" id="attachment-meta"></div>
+              </div>
+              <button type="button" class="remove-attachment-btn" onclick="clearAttachment()" title="إزالة الملف" aria-label="إزالة الملف">
                 <i class="fa-solid fa-xmark"></i>
               </button>
             </div>
@@ -659,12 +664,7 @@
       </div>
 
       <div class="modal-body">
-        <div class="prereq-tabs">
-          <button type="button" class="prereq-tab-btn active" id="prereq-tab-plan-btn" onclick="switchPrereqTab('plan')" data-i18n="prereq_tab_plan">الخطة الدراسية والمتطلبات</button>
-          <button type="button" class="prereq-tab-btn" id="prereq-tab-bert-btn" onclick="switchPrereqTab('bert')" data-i18n="prereq_tab_bert">تحليل نص المتطلب (BERT)</button>
-        </div>
-
-        <!-- Tab 1: Study Plan & Pass Tracker -->
+        <!-- Study Plan & Pass Tracker -->
         <div id="prereq-plan-tab" class="prereq-tab-panel">
           <div class="prereq-summary-bar" id="prereq-summary-bar">
             <div class="prereq-stat-pill">
@@ -683,30 +683,6 @@
 
           <div id="prereq-levels-container" class="prereq-levels-container">
             <!-- Populated dynamically by level -->
-          </div>
-        </div>
-
-        <!-- Tab 2: Local BERT Classifier -->
-        <div id="prereq-bert-tab" class="prereq-tab-panel" style="display: none;">
-          <div class="quiz-topic-bar">
-            <input type="text" id="prereq-input" placeholder="مثال: BIOL 200 أو Concurrent enrollment in PHYS 101" data-i18n-placeholder="prereq_input_ph" onkeydown="if(event.key==='Enter') predictPrerequisite()">
-            <button class="primary-btn" id="prereq-submit-btn" onclick="predictPrerequisite()" data-i18n="prereq_analyze_btn">تحليل</button>
-          </div>
-
-          <div class="prereq-examples">
-            <span data-i18n="prereq_examples_label">أمثلة سريعة:</span>
-            <button type="button" class="prereq-chip" onclick="fillPrereqExample('BIOL 200')">BIOL 200</button>
-            <button type="button" class="prereq-chip" onclick="fillPrereqExample('AGSC 212 or ECON 203')">AGSC 212 or ECON 203</button>
-            <button type="button" class="prereq-chip" onclick="fillPrereqExample('Concurrent enrollment in PHYS 101')">Concurrent PHYS 101</button>
-          </div>
-
-          <div class="prereq-result-card" id="prereq-result-card" style="display: none;">
-            <div class="prereq-result-header">
-              <span class="prereq-badge" id="prereq-label-badge">before</span>
-              <span class="prereq-confidence" id="prereq-confidence">97.7%</span>
-            </div>
-            <p class="prereq-desc" id="prereq-label-desc"></p>
-            <div class="prereq-probs" id="prereq-probs-list"></div>
           </div>
         </div>
       </div>
@@ -884,6 +860,6 @@
   </audio>
 
   <!-- Application Logic -->
-  <script src="/static/app.js?v=20261213_2"></script>
+  <script src="/static/app.js?v=20261213_4"></script>
 </body>
 </html>
