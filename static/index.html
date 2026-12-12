@@ -30,7 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css?v=20261213_1">
+  <link rel="stylesheet" href="/static/style.css?v=20261213_2">
 </head>
 <body class="light-mode" id="app-body">
   
@@ -170,7 +170,7 @@
 
         <div class="nav-right">
           <!-- Auth / Student Account Button -->
-          <button class="nav-action-btn auth-nav-btn" id="nav-auth-btn" onclick="openAuthModal()" title="تسجيل الدخول / إنشاء حساب">
+          <button class="nav-action-btn auth-nav-btn" id="nav-auth-btn" onclick="handleUserProfileClick()" title="تسجيل الدخول / إنشاء حساب">
             <i class="fa-solid fa-user-lock" id="nav-auth-icon"></i>
             <span class="btn-label" id="nav-auth-label" data-i18n="login_btn">تسجيل الدخول</span>
           </button>
@@ -744,17 +744,16 @@
 
         <div class="settings-group">
           <label>التخصص الجامعي:</label>
-          <select id="setting-major" class="settings-select">
+          <select id="setting-major" class="settings-select" disabled title="التخصص مرتبط بحسابك ولا يمكن تغييره">
             <option value="الذكاء الاصطناعي">الذكاء الاصطناعي (AI)</option>
           </select>
-          <small class="helper-text"><i class="fa-solid fa-circle-check" style="color: #10b981;"></i> يتم حفظ وتحديث التخصص مباشرة في ملفك الدراسي.</small>
+          <small class="helper-text"><i class="fa-solid fa-lock" style="color: var(--text-muted);"></i> التخصص الجامعي مرتبط بحسابك الأكاديمي ولا يمكن تغييره.</small>
         </div>
 
       </div>
 
       <div class="modal-footer">
-        <button class="modal-btn secondary-btn" onclick="closeModal('settings-modal')">إلغاء</button>
-        <button class="modal-btn primary-btn" onclick="saveSettings()">حفظ التفضيلات</button>
+        <button class="modal-btn primary-btn" onclick="closeModal('settings-modal')">إغلاق</button>
       </div>
     </div>
   </div>
@@ -871,7 +870,7 @@
         <video id="camera-preview-video" autoplay playsinline muted></video>
         <div class="camera-modal-actions">
           <button type="button" class="modal-btn secondary-btn" onclick="closeCameraModal()">إلغاء</button>
-          <button type="button" class="primary-btn" onclick="captureCameraPhoto()">
+          <button type="button" class="modal-btn primary-btn" onclick="captureCameraPhoto()">
             <i class="fa-solid fa-camera"></i> التقاط وإرفاق
           </button>
         </div>
@@ -885,6 +884,6 @@
   </audio>
 
   <!-- Application Logic -->
-  <script src="/static/app.js?v=20261213_1"></script>
+  <script src="/static/app.js?v=20261213_2"></script>
 </body>
 </html>
