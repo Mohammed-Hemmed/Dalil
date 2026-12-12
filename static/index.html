@@ -30,7 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css?v=20261213_4">
+  <link rel="stylesheet" href="/static/style.css?v=20261213_5">
 </head>
 <body class="light-mode" id="app-body">
   
@@ -242,21 +242,8 @@
       <footer class="chat-input-wrapper">
         <div class="chat-input-inner">
           
-          <!-- Attachment Preview Card -->
-          <div class="attachment-preview-bar" id="attachment-preview-bar" style="display: none;">
-            <div class="attachment-badge" id="attachment-card">
-              <div class="attachment-thumb" id="attachment-thumb">
-                <i class="fa-solid fa-file-lines"></i>
-              </div>
-              <div class="attachment-info">
-                <span class="attachment-name" id="attachment-filename">lecture_notes.pdf</span>
-                <div class="attachment-meta" id="attachment-meta"></div>
-              </div>
-              <button type="button" class="remove-attachment-btn" onclick="clearAttachment()" title="إزالة الملف" aria-label="إزالة الملف">
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-          </div>
+          <!-- Attachment Preview Cards -->
+          <div class="attachment-preview-bar" id="attachment-preview-bar" style="display: none;"></div>
 
           <!-- Quick Action Badges -->
           <div class="quick-chips-row">
@@ -278,8 +265,8 @@
           </div>
 
           <!-- File, Image & Camera Upload Inputs (hidden) -->
-          <input type="file" id="file-upload-input" style="display: none;" accept=".txt,.pdf,.docx,.md,.csv,.py,.json,.doc,.xls,.xlsx,.ppt,.pptx" onchange="handleFileUpload(event)">
-          <input type="file" id="image-upload-input" style="display: none;" accept="image/*" onchange="handleFileUpload(event)">
+          <input type="file" id="file-upload-input" multiple style="display: none;" accept=".txt,.pdf,.docx,.md,.csv,.py,.json,.doc,.xls,.xlsx,.ppt,.pptx" onchange="handleFileUpload(event)">
+          <input type="file" id="image-upload-input" multiple style="display: none;" accept="image/*" onchange="handleFileUpload(event)">
           <input type="file" id="camera-upload-input" style="display: none;" accept="image/*" capture="environment" onchange="handleFileUpload(event)">
 
           <!-- Main Input Capsule -->
@@ -860,6 +847,6 @@
   </audio>
 
   <!-- Application Logic -->
-  <script src="/static/app.js?v=20261213_4"></script>
+  <script src="/static/app.js?v=20261213_5"></script>
 </body>
 </html>
