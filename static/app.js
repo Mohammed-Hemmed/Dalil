@@ -12,7 +12,7 @@ const state = {
   currentUser: null,
   language: 'ar',
   theme: 'light',
-  attachedFile: null,
+  attachedFiles: [],
   isGenerating: false,
   autoScrollEnabled: true,
   speechSynth: window.speechSynthesis || null,
@@ -182,6 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSpeechRecognition();
   setupSidebarEventListeners();
   setupChatScrollListener();
+  setupChatPasteListener();
   clearGpaCourses();
 
   // Populate first flashcard deck
@@ -477,38 +478,38 @@ async function handleSendMessage() {
 
   // Build the visible message (what the user sees in the chat bubble)
   let displayText = text;
-  let attachedFilename = null;
-  let attachedSource = null;
+  let attachedFilenames = [];
+  let attachedSources = [];
 
-  if (state.attachedFile) {
-    attachedFilename = state.attachedFile.filename;
-    attachedSource = state.attachedFile.stored_path || state.attachedFile.filename;
-    const sizeKb = state.attachedFile.size
-      ? (state.attachedFile.size / 1024).toFixed(1)
-      : '?';
-    const badge = `📎 ${attachedFilename} (${sizeKb} KB)`;
+  if (state.attachedFiles && state.attachedFiles.length > 0) {
+    const badges = state.attachedFiles.map(f => {
+      attachedFilenames.push(f.filename);
+      attachedSources.push(f.stored_path || f.filename);
+      const sizeKb = f.size ? (f.size / 1024).toFixed(1) : '?';
+      return `📎 ${f.filename} (${sizeKb} KB)`;
+    }).join('\n');
 
     if (text) {
-      displayText = `${badge}\n\n${text}`;
+      displayText = `${badges}\n\n${text}`;
     } else {
-      // No typed text — auto-generate a prompt about the file
-      displayText = badge;
+      displayText = badges;
     }
   }
 
   if (!displayText) return;
 
   // The actual query the AI will answer (plain text only, no OCR dump)
+  const joinedNames = attachedFilenames.join(', ');
   const aiQuery = text
-    || (attachedFilename
-        ? `الملف المرفق: ${attachedFilename} — لخّص محتوى الملف واشرح أهم النقاط.`
+    || (joinedNames
+        ? `الملفات المرفقة: ${joinedNames} — لخّص محتوى الملفات واشرح أهم النقاط.`
         : '');
 
   // Ensure an active chat session exists
   if (!state.currentChatId) {
-    createNewChat(text || (attachedFilename || ''));
+    createNewChat(text || (joinedNames || ''));
   } else if (state.chats[state.currentChatId].messages.length === 0) {
-    state.chats[state.currentChatId].title = (text || attachedFilename || '').slice(0, 30);
+    state.chats[state.currentChatId].title = (text || joinedNames || '').slice(0, 30);
   }
 
   // Clear input UI
@@ -547,7 +548,7 @@ async function handleSendMessage() {
       language: state.language,
       session_id: state.currentChatId || 'default',
       use_rag: true,
-      ...(attachedSource ? { source_filter: attachedSource } : {})
+      ...(attachedSources.length > 0 ? { source_filter: attachedSources } : {})
     };
 
     const response = await fetch('/api/chat', {
@@ -931,13 +932,77 @@ function captureCameraPhoto() {
 }
 
 async function handleFileUpload(event) {
-  const file = event.target.files[0];
-  if (!file) return;
+  const files = Array.from(event.target.files || []);
+  if (files.length === 0) return;
+
   try {
-    await uploadFileObject(file);
-  } catch (err) {
+    await uploadMultipleFiles(files);
+  } finally {
     event.target.value = '';
   }
+}
+
+async function uploadMultipleFiles(files) {
+  const list = Array.from(files || []).filter(Boolean);
+  if (list.length === 0) return;
+
+  if (list.length > 1) {
+    showToast(
+      state.language === 'ar'
+        ? `⏳ جاري رفع ومعالجة ${list.length} ملفات...`
+        : `⏳ Uploading and processing ${list.length} files...`,
+      'info',
+      2500
+    );
+  }
+
+  await Promise.allSettled(list.map(file => uploadFileObject(file)));
+}
+
+function setupChatPasteListener() {
+  const handlePaste = async (e) => {
+    const clipboard = e.clipboardData || window.clipboardData;
+    if (!clipboard) return;
+
+    const pastedFiles = [];
+    if (clipboard.files && clipboard.files.length > 0) {
+      pastedFiles.push(...Array.from(clipboard.files));
+    } else if (clipboard.items && clipboard.items.length > 0) {
+      for (const item of clipboard.items) {
+        if (item.kind === 'file') {
+          const f = item.getAsFile();
+          if (f) pastedFiles.push(f);
+        }
+      }
+    }
+
+    if (pastedFiles.length === 0) return;
+
+    e.preventDefault();
+    // Give unnamed pasted screenshots a clean timestamped filename
+    const normalizedFiles = pastedFiles.map((f, idx) => {
+      if (!f.name || f.name === 'image.png') {
+        const ext = (f.type && f.type.split('/')[1]) || 'png';
+        return new File([f], `pasted_${Date.now()}_${idx + 1}.${ext}`, { type: f.type || 'image/png' });
+      }
+      return f;
+    });
+    await uploadMultipleFiles(normalizedFiles);
+  };
+
+  const inputEl = document.getElementById('user-input');
+  if (inputEl) {
+    inputEl.addEventListener('paste', handlePaste);
+  }
+
+  // Also allow pasting files/images anywhere on the chat screen when no modal is open
+  document.addEventListener('paste', (e) => {
+    if (inputEl && e.target === inputEl) return;
+    if (document.querySelector('.modal-overlay.open')) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea') return;
+    handlePaste(e);
+  });
 }
 
 async function uploadFileObject(file) {
@@ -958,9 +1023,11 @@ async function uploadFileObject(file) {
     if (!response.ok) throw new Error('فشل رفع الملف');
 
     const result = await response.json();
+    const ext = (result.filename.split('.').pop() || '').toLowerCase();
+    const isImage = (file.type && file.type.startsWith('image/')) || ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'tif', 'tiff'].includes(ext);
+    const objectUrl = isImage ? URL.createObjectURL(file) : null;
 
-    // Store only metadata — NOT the extracted text preview
-    state.attachedFile = {
+    state.attachedFiles.push({
       filename: result.filename,
       stored_path: result.stored_path,
       size: result.size,
@@ -968,65 +1035,19 @@ async function uploadFileObject(file) {
       ocr_used: result.ocr_used,
       ocr_engine: result.ocr_engine,
       extracted_chars: result.extracted_chars,
-      warnings: result.warnings || []
-    };
+      warnings: result.warnings || [],
+      isImage,
+      ext,
+      objectUrl
+    });
 
-    const previewBar = document.getElementById('attachment-preview-bar');
-    const filenameEl = document.getElementById('attachment-filename');
-    const thumbEl = document.getElementById('attachment-thumb');
-    const metaEl = document.getElementById('attachment-meta');
-    if (previewBar && filenameEl) {
-      const ext = (result.filename.split('.').pop() || '').toLowerCase();
-      const isImage = (file.type && file.type.startsWith('image/')) || ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'tif', 'tiff'].includes(ext);
-
-      if (thumbEl) {
-        if (state.attachmentObjectUrl) {
-          URL.revokeObjectURL(state.attachmentObjectUrl);
-          state.attachmentObjectUrl = null;
-        }
-        thumbEl.className = 'attachment-thumb';
-        if (isImage) {
-          const objUrl = URL.createObjectURL(file);
-          state.attachmentObjectUrl = objUrl;
-          thumbEl.classList.add('is-image');
-          thumbEl.innerHTML = `<img src="${objUrl}" alt="${escapeHtml(result.filename)}">`;
-        } else {
-          let iconClass = 'fa-solid fa-file-lines';
-          let typeClass = 'type-doc';
-          if (ext === 'pdf') { iconClass = 'fa-solid fa-file-pdf'; typeClass = 'type-pdf'; }
-          else if (['doc', 'docx'].includes(ext)) { iconClass = 'fa-solid fa-file-word'; typeClass = 'type-word'; }
-          else if (['csv', 'xls', 'xlsx'].includes(ext)) { iconClass = 'fa-solid fa-file-excel'; typeClass = 'type-sheet'; }
-          else if (['py', 'json', 'md', 'txt'].includes(ext)) { iconClass = 'fa-solid fa-file-code'; typeClass = 'type-code'; }
-          thumbEl.classList.add(typeClass);
-          thumbEl.innerHTML = `<i class="${iconClass}"></i>`;
-        }
-      }
-
-      filenameEl.textContent = result.filename;
-
-      if (metaEl) {
-        const sizeKb = result.size >= 1024 * 1024
-          ? `${(result.size / (1024 * 1024)).toFixed(2)} MB`
-          : `${(result.size / 1024).toFixed(1)} KB`;
-        const pills = [`<span class="att-pill att-size">${sizeKb}</span>`];
-        if (result.ocr_used) {
-          pills.push(`<span class="att-pill att-ocr"><i class="fa-solid fa-magnifying-glass"></i> OCR</span>`);
-        }
-        if (typeof result.chunks_indexed === 'number' && result.chunks_indexed > 0) {
-          const chunksLabel = state.language === 'en' ? `${result.chunks_indexed} chunks` : `${result.chunks_indexed} أجزاء`;
-          pills.push(`<span class="att-pill att-rag"><i class="fa-solid fa-book-open"></i> ${chunksLabel}</span>`);
-        }
-        metaEl.innerHTML = pills.join('');
-      }
-
-      previewBar.style.display = 'flex';
-    }
+    renderAttachmentBar();
 
     // Success notification
     if (result.chunks_indexed > 0) {
       showToast(state.language === 'ar'
-        ? `✅ تمت معالجة ${result.filename} — ${result.chunks_indexed} أجزاء مفهرسة وجاهزة للأسئلة`
-        : `✅ ${result.filename} processed — ${result.chunks_indexed} chunks indexed and ready`, 'success', 4000);
+        ? `✅ تمت معالجة ${result.filename} — ${result.chunks_indexed} أجزاء مفهرسة`
+        : `✅ ${result.filename} processed — ${result.chunks_indexed} chunks indexed`, 'success', 3500);
     }
 
     // Show warnings if any
@@ -1039,14 +1060,76 @@ async function uploadFileObject(file) {
   }
 }
 
-function clearAttachment() {
-  state.attachedFile = null;
-  if (state.attachmentObjectUrl) {
-    URL.revokeObjectURL(state.attachmentObjectUrl);
-    state.attachmentObjectUrl = null;
-  }
+function renderAttachmentBar() {
   const previewBar = document.getElementById('attachment-preview-bar');
-  if (previewBar) previewBar.style.display = 'none';
+  if (!previewBar) return;
+
+  if (!state.attachedFiles || state.attachedFiles.length === 0) {
+    previewBar.style.display = 'none';
+    previewBar.innerHTML = '';
+    return;
+  }
+
+  previewBar.innerHTML = state.attachedFiles.map((item, idx) => {
+    let thumbHtml = '';
+    if (item.isImage && item.objectUrl) {
+      thumbHtml = `<div class="attachment-thumb is-image"><img src="${item.objectUrl}" alt="${escapeHtml(item.filename)}"></div>`;
+    } else {
+      let iconClass = 'fa-solid fa-file-lines';
+      let typeClass = 'type-doc';
+      if (item.ext === 'pdf') { iconClass = 'fa-solid fa-file-pdf'; typeClass = 'type-pdf'; }
+      else if (['doc', 'docx'].includes(item.ext)) { iconClass = 'fa-solid fa-file-word'; typeClass = 'type-word'; }
+      else if (['csv', 'xls', 'xlsx'].includes(item.ext)) { iconClass = 'fa-solid fa-file-excel'; typeClass = 'type-sheet'; }
+      else if (['py', 'json', 'md', 'txt'].includes(item.ext)) { iconClass = 'fa-solid fa-file-code'; typeClass = 'type-code'; }
+      thumbHtml = `<div class="attachment-thumb ${typeClass}"><i class="${iconClass}"></i></div>`;
+    }
+
+    const sizeKb = item.size >= 1024 * 1024
+      ? `${(item.size / (1024 * 1024)).toFixed(2)} MB`
+      : `${(item.size / 1024).toFixed(1)} KB`;
+    const pills = [`<span class="att-pill att-size">${sizeKb}</span>`];
+    if (item.ocr_used) {
+      pills.push(`<span class="att-pill att-ocr"><i class="fa-solid fa-magnifying-glass"></i> OCR</span>`);
+    }
+    if (typeof item.chunks_indexed === 'number' && item.chunks_indexed > 0) {
+      const chunksLabel = state.language === 'en' ? `${item.chunks_indexed} chunks` : `${item.chunks_indexed} أجزاء`;
+      pills.push(`<span class="att-pill att-rag"><i class="fa-solid fa-book-open"></i> ${chunksLabel}</span>`);
+    }
+
+    return `
+      <div class="attachment-badge">
+        ${thumbHtml}
+        <div class="attachment-info">
+          <span class="attachment-name">${escapeHtml(item.filename)}</span>
+          <div class="attachment-meta">${pills.join('')}</div>
+        </div>
+        <button type="button" class="remove-attachment-btn" onclick="removeAttachment(${idx})" title="إزالة الملف" aria-label="إزالة الملف">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  previewBar.style.display = 'flex';
+}
+
+function removeAttachment(index) {
+  if (!state.attachedFiles || index < 0 || index >= state.attachedFiles.length) return;
+  const [removed] = state.attachedFiles.splice(index, 1);
+  if (removed && removed.objectUrl) {
+    URL.revokeObjectURL(removed.objectUrl);
+  }
+  renderAttachmentBar();
+}
+
+function clearAttachment() {
+  if (state.attachedFiles) {
+    state.attachedFiles.forEach(item => {
+      if (item && item.objectUrl) URL.revokeObjectURL(item.objectUrl);
+    });
+  }
+  state.attachedFiles = [];
+  renderAttachmentBar();
   ['file-upload-input', 'image-upload-input', 'camera-upload-input'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
