@@ -14,6 +14,7 @@ const state = {
   theme: 'light',
   attachedFile: null,
   isGenerating: false,
+  autoScrollEnabled: true,
   speechSynth: window.speechSynthesis || null,
   recognition: null,
   isRecording: false,
@@ -180,6 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMarkedRenderer();
   initSpeechRecognition();
   setupSidebarEventListeners();
+  setupChatScrollListener();
   clearGpaCourses();
 
   // Populate first flashcard deck
@@ -517,9 +519,11 @@ async function handleSendMessage() {
   if (welcome) welcome.style.display = 'none';
 
   // Add User Message (display version — no OCR content)
+  state.autoScrollEnabled = true;
   const userMsg = { role: 'user', content: displayText, timestamp: Date.now() };
   state.chats[state.currentChatId].messages.push(userMsg);
   appendMessageToDOM('user', displayText);
+  scrollToBottom(true);
   saveChatsToStorage();
 
   // Show Typing Indicator
@@ -717,9 +721,28 @@ function renderMarkdown(text) {
   return escapeHtml(text).replace(/\n/g, '<br>');
 }
 
-function scrollToBottom() {
+function setupChatScrollListener() {
   const container = document.getElementById('chat-container');
-  if (container) {
+  if (!container) return;
+
+  container.addEventListener('scroll', () => {
+    const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+    // If user scrolls up more than 60px away from bottom, pause auto-scroll
+    if (distanceFromBottom > 60) {
+      state.autoScrollEnabled = false;
+    } else if (distanceFromBottom <= 30) {
+      state.autoScrollEnabled = true;
+    }
+  }, { passive: true });
+}
+
+function scrollToBottom(force = false) {
+  const container = document.getElementById('chat-container');
+  if (!container) return;
+  if (force) {
+    state.autoScrollEnabled = true;
+    container.scrollTop = container.scrollHeight;
+  } else if (state.autoScrollEnabled) {
     container.scrollTop = container.scrollHeight;
   }
 }
@@ -848,12 +871,75 @@ function toggleVoiceDictation() {
 }
 
 /* ===================================================================
-   FILE UPLOAD HANDLER
+   FILE, IMAGE & CAMERA UPLOAD HANDLER
    =================================================================== */
+let activeCameraStream = null;
+
+async function openCameraPicker() {
+  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const cameraInput = document.getElementById('camera-upload-input');
+
+  // On mobile devices, trigger the native camera directly via capture="environment"
+  if (isMobile || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (cameraInput) cameraInput.click();
+    return;
+  }
+
+  // On desktop, try opening live webcam modal directly
+  const videoEl = document.getElementById('camera-preview-video');
+  try {
+    activeCameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' },
+      audio: false
+    });
+    if (videoEl) videoEl.srcObject = activeCameraStream;
+    openModal('camera-modal');
+  } catch (err) {
+    // Fallback to file input if camera permission denied or no webcam available
+    if (cameraInput) cameraInput.click();
+  }
+}
+
+function closeCameraModal() {
+  if (activeCameraStream) {
+    activeCameraStream.getTracks().forEach(track => track.stop());
+    activeCameraStream = null;
+  }
+  const videoEl = document.getElementById('camera-preview-video');
+  if (videoEl) videoEl.srcObject = null;
+  closeModal('camera-modal');
+}
+
+function captureCameraPhoto() {
+  const videoEl = document.getElementById('camera-preview-video');
+  if (!videoEl || !videoEl.videoWidth) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = videoEl.videoWidth;
+  canvas.height = videoEl.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+  canvas.toBlob(async (blob) => {
+    closeCameraModal();
+    if (!blob) return;
+    const filename = `camera_${Date.now()}.jpg`;
+    const file = new File([blob], filename, { type: 'image/jpeg' });
+    await uploadFileObject(file);
+  }, 'image/jpeg', 0.92);
+}
+
 async function handleFileUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
+  try {
+    await uploadFileObject(file);
+  } catch (err) {
+    event.target.value = '';
+  }
+}
 
+async function uploadFileObject(file) {
   const formData = new FormData();
   formData.append('file', file);
 
@@ -908,17 +994,19 @@ async function handleFileUpload(event) {
       result.warnings.forEach(w => showToast(`⚠️ ${w}`, 'info', 5000));
     }
   } catch (err) {
-    event.target.value = '';
     showToast(`خطأ أثناء رفع الملف: ${err.message}`, 'error');
+    throw err;
   }
 }
 
 function clearAttachment() {
   state.attachedFile = null;
   const previewBar = document.getElementById('attachment-preview-bar');
-  const fileInput = document.getElementById('file-upload-input');
   if (previewBar) previewBar.style.display = 'none';
-  if (fileInput) fileInput.value = '';
+  ['file-upload-input', 'image-upload-input', 'camera-upload-input'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
 }
 
 /* ===================================================================
@@ -1262,9 +1350,11 @@ function updateAuthUI(user) {
   const navAuthIcon = document.getElementById('nav-auth-icon');
   const settingsName = document.getElementById('settings-student-name');
   const settingsUsername = document.getElementById('settings-student-username');
+  const uniToolsSection = document.getElementById('uni-tools-section');
 
   if (user) {
     // Logged in
+    if (uniToolsSection) uniToolsSection.style.display = '';
     setMajor(user.major || state.major);
     if (displayNameEl) displayNameEl.textContent = user.full_name;
     if (userMajorEl) {
@@ -1283,6 +1373,7 @@ function updateAuthUI(user) {
     if (typeof loadPassedCourses === 'function') loadPassedCourses();
   } else {
     // Guest
+    if (uniToolsSection) uniToolsSection.style.display = 'none';
     if (displayNameEl) displayNameEl.textContent = i18n[state.language]?.guest_name || 'طالب جامعي';
     if (userMajorEl) {
       userMajorEl.innerHTML = '';
@@ -1367,7 +1458,21 @@ async function fetchStudyPlan(forceRefresh = false) {
   }
 }
 
+function requireStudentLogin() {
+  if (state.currentUser) return true;
+  showToast(
+    state.language === 'ar'
+      ? '🔒 يرجى تسجيل الدخول أولاً للوصول إلى أدوات الطالب الجامعي'
+      : '🔒 Please log in first to access university student tools',
+    'info',
+    3000
+  );
+  openAuthModal('login');
+  return false;
+}
+
 function openGpaModal() {
+  if (!requireStudentLogin()) return;
   openModal('gpa-modal');
   if (state.currentUser) {
     const tbody = document.getElementById('courses-tbody');
@@ -1594,6 +1699,7 @@ async function calculateGPA() {
    POMODORO TIMER
    =================================================================== */
 function openPomodoroModal() {
+  if (!requireStudentLogin()) return;
   openModal('pomodoro-modal');
 }
 
@@ -1857,6 +1963,7 @@ function escapeHtml(text) {
    PREREQUISITE ANALYZER & STUDY PLAN TRACKER
    =================================================================== */
 async function openPrereqModal() {
+  if (!requireStudentLogin()) return;
   openModal('prereq-modal');
   await fetchStudyPlan();
   await loadPassedCourses();
