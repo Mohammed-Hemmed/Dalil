@@ -588,9 +588,15 @@ class JsonVectorStore:
         self._save()
 
     @staticmethod
-    def _matches_source(record_source: str, source_filter: str | None) -> bool:
+    def _matches_source(record_source: str, source_filter: str | Sequence[str] | None) -> bool:
         if not source_filter:
             return True
+        if isinstance(source_filter, (list, tuple, set)):
+            return any(
+                JsonVectorStore._matches_source(record_source, sf)
+                for sf in source_filter
+                if sf
+            )
         if record_source == source_filter:
             return True
         return Path(record_source).name == Path(source_filter).name
