@@ -30,7 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css?v=20261213_5">
+  <link rel="stylesheet" href="/static/style.css?v=20261213_6">
 </head>
 <body class="light-mode" id="app-body">
   
@@ -557,86 +557,8 @@
       </div>
     </div>
   </div>
-
-
-  <!-- 3. Flashcards Modal -->
-  <div class="modal-overlay" id="flashcards-modal">
-    <div class="modal-box flashcards-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-layer-group modal-title-icon flash-color"></i>
-          <div>
-            <h3>بطاقات الاستذكار التفاعلية (Flashcards)</h3>
-            <small>اختبر حفظك واستيعابك للمفاهيم عبر تقليب البطاقات</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('flashcards-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="flashcard-topic-bar">
-          <input type="text" id="flashcard-topic-input" placeholder="اكتب موضوع البطاقات (مثلاً: شبكات الحاسب، قانون دستوري، كيمياء عضوية)...">
-          <button class="primary-btn" onclick="requestFlashcards()">توليد بطاقات</button>
-        </div>
-
-        <div class="flashcard-container" id="flashcard-deck" onclick="flipFlashcard()">
-          <div class="flashcard-inner" id="flashcard-inner">
-            <div class="flashcard-front">
-              <span class="card-hint">اضغط لقلب البطاقة ومعرفة الإجابة 🔄</span>
-              <span class="card-badge" id="fc-category">مفهوم أساسي</span>
-              <p class="card-text" id="fc-question">جاري تجهيز أول بطاقة استذكار لك...</p>
-            </div>
-            <div class="flashcard-back">
-              <span class="card-hint">اضغط للعودة إلى السؤال 🔄</span>
-              <span class="card-badge success">الشرح والإجابة النموذجية</span>
-              <p class="card-text" id="fc-answer">اضغط على زر التوليد بالأعلى للحصول على بطاقات مخصصة لمقررك.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="flashcard-nav">
-          <button class="icon-btn" onclick="prevFlashcard()"><i class="fa-solid fa-arrow-right"></i> السابق</button>
-          <span class="flashcard-counter" id="fc-counter">1 / 4</span>
-          <button class="icon-btn" onclick="nextFlashcard()">التالي <i class="fa-solid fa-arrow-left"></i></button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 4. Practice Quiz Modal -->
-  <div class="modal-overlay" id="quiz-modal">
-    <div class="modal-box quiz-modal-box">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <i class="fa-solid fa-clipboard-question modal-title-icon quiz-color"></i>
-          <div>
-            <h3>صانع الاختبارات التدريبية (Practice Quiz)</h3>
-            <small>أسئلة تدريبية تحاكي اختبارات الجامعة مع التصحيح الفوري</small>
-          </div>
-        </div>
-        <button class="modal-close-btn" onclick="closeModal('quiz-modal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="quiz-topic-bar">
-          <input type="text" id="quiz-topic-input" placeholder="اكتب موضوع الاختبار التجريبي...">
-          <button class="primary-btn" onclick="requestQuiz()">إنشاء الاختبار</button>
-        </div>
-
-        <div class="quiz-questions-list" id="quiz-questions-list">
-          <!-- Quiz questions loaded dynamically -->
-        </div>
-
-        <div class="quiz-score-banner" id="quiz-score-banner" style="display: none;">
-          <h4>نتيجتك في الاختبار: <span id="quiz-score-display">0 / 3</span></h4>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 4b. Prerequisite Classifier & Study Plan Modal -->
+  
+  <!-- 4b. Prerequisite Study Plan Modal -->
   <div class="modal-overlay" id="prereq-modal">
     <div class="modal-box prereq-modal-box">
       <div class="modal-header">
@@ -847,6 +769,6 @@
   </audio>
 
   <!-- Application Logic -->
-  <script src="/static/app.js?v=20261213_5"></script>
+  <script src="/static/app.js?v=20261213_6"></script>
 </body>
 </html>
