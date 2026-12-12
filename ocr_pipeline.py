@@ -100,7 +100,7 @@ class OCRConfig:
 
     engine: Literal["auto", "pytesseract", "easyocr"] = "auto"
     languages: tuple[str, ...] = ("en", "ar")
-    pdf_dpi: int = 250
+    pdf_dpi: int = 150
     min_image_dim: int = 1200
     max_upscale_dim: int = 3200
     enable_preprocessing: bool = True
@@ -111,7 +111,7 @@ class OCRConfig:
     tesseract_cmd: str | None = None
     tesseract_config: str = "--oem 3 --psm 6"
     min_native_text_chars: int = 40
-    ocr_pages_with_images: bool = True
+    ocr_pages_with_images: bool = False
     gpu: bool = False
 
     @classmethod
@@ -125,7 +125,7 @@ class OCRConfig:
         languages = tuple(part.strip().lower() for part in raw_langs.split(",") if part.strip()) or ("en", "ar")
 
         raw_dpi = os.getenv("OCR_PDF_DPI")
-        pdf_dpi = int(raw_dpi) if raw_dpi and raw_dpi.isdigit() else 250
+        pdf_dpi = int(raw_dpi) if raw_dpi and raw_dpi.isdigit() else 150
 
         tesseract_cmd = os.getenv("TESSERACT_CMD") or None
         gpu = (os.getenv("OCR_USE_GPU") or "false").strip().lower() in {"1", "true", "yes"}
@@ -298,8 +298,14 @@ class OCRProcessor:
         gray = img.convert("L")
 
         width, height = gray.size
+        max_dim = max(width, height)
         min_dim = min(width, height)
-        if 0 < min_dim < self.config.min_image_dim:
+        if max_dim > 1600:
+            scale = 1600.0 / float(max_dim)
+            new_size = (max(1, int(width * scale)), max(1, int(height * scale)))
+            resample = getattr(Image, "Resampling", Image).LANCZOS
+            gray = gray.resize(new_size, resample=resample)
+        elif 0 < min_dim < self.config.min_image_dim:
             scale = min(
                 self.config.min_image_dim / float(min_dim),
                 self.config.max_upscale_dim / float(max(width, height)),
@@ -368,10 +374,17 @@ class OCRProcessor:
 
         if engine == "vision_api":
             assert self.vision_fallback is not None
-            buf = io.BytesIO()
+            Image, _, _, _ = self._import_pillow()
             rgb = image.convert("RGB") if image.mode not in ("RGB", "L") else image
-            rgb.save(buf, format="PNG")
-            text = self.vision_fallback(buf.getvalue(), "image/png")
+            max_dim = max(rgb.size)
+            if max_dim > 1600:
+                scale = 1600.0 / float(max_dim)
+                new_size = (max(1, int(rgb.width * scale)), max(1, int(rgb.height * scale)))
+                resample = getattr(Image, "Resampling", Image).LANCZOS
+                rgb = rgb.resize(new_size, resample=resample)
+            buf = io.BytesIO()
+            rgb.save(buf, format="JPEG", quality=85)
+            text = self.vision_fallback(buf.getvalue(), "image/jpeg")
             meta: dict[str, Any] = {
                 "ocr_engine": "vision_api",
                 "original_size": list(orig_size) if orig_size else None,
