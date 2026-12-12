@@ -192,7 +192,8 @@ async function loadStoredPreferences() {
   const savedTheme = localStorage.getItem('unimate_theme') || 'light';
   setTheme(savedTheme);
 
-  const savedLang = localStorage.getItem('unimate_lang') || 'ar';
+  const browserDefaultLang = (navigator.language || navigator.userLanguage || '').toLowerCase().startsWith('en') ? 'en' : 'ar';
+  const savedLang = localStorage.getItem('unimate_lang') || browserDefaultLang;
   setLanguage(savedLang);
 
   const savedMajor = localStorage.getItem('unimate_major') || 'علوم الحاسب وتقنية المعلومات';
@@ -972,13 +973,52 @@ async function uploadFileObject(file) {
 
     const previewBar = document.getElementById('attachment-preview-bar');
     const filenameEl = document.getElementById('attachment-filename');
+    const thumbEl = document.getElementById('attachment-thumb');
+    const metaEl = document.getElementById('attachment-meta');
     if (previewBar && filenameEl) {
-      const sizeKb = (result.size / 1024).toFixed(1);
-      const ragBadge = typeof result.chunks_indexed === 'number' && result.chunks_indexed > 0
-        ? ` • 📚 ${result.chunks_indexed} أجزاء`
-        : '';
-      const ocrBadge = result.ocr_used ? ' • 🔍 OCR' : '';
-      filenameEl.textContent = `${result.filename} (${sizeKb} KB${ocrBadge}${ragBadge})`;
+      const ext = (result.filename.split('.').pop() || '').toLowerCase();
+      const isImage = (file.type && file.type.startsWith('image/')) || ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'tif', 'tiff'].includes(ext);
+
+      if (thumbEl) {
+        if (state.attachmentObjectUrl) {
+          URL.revokeObjectURL(state.attachmentObjectUrl);
+          state.attachmentObjectUrl = null;
+        }
+        thumbEl.className = 'attachment-thumb';
+        if (isImage) {
+          const objUrl = URL.createObjectURL(file);
+          state.attachmentObjectUrl = objUrl;
+          thumbEl.classList.add('is-image');
+          thumbEl.innerHTML = `<img src="${objUrl}" alt="${escapeHtml(result.filename)}">`;
+        } else {
+          let iconClass = 'fa-solid fa-file-lines';
+          let typeClass = 'type-doc';
+          if (ext === 'pdf') { iconClass = 'fa-solid fa-file-pdf'; typeClass = 'type-pdf'; }
+          else if (['doc', 'docx'].includes(ext)) { iconClass = 'fa-solid fa-file-word'; typeClass = 'type-word'; }
+          else if (['csv', 'xls', 'xlsx'].includes(ext)) { iconClass = 'fa-solid fa-file-excel'; typeClass = 'type-sheet'; }
+          else if (['py', 'json', 'md', 'txt'].includes(ext)) { iconClass = 'fa-solid fa-file-code'; typeClass = 'type-code'; }
+          thumbEl.classList.add(typeClass);
+          thumbEl.innerHTML = `<i class="${iconClass}"></i>`;
+        }
+      }
+
+      filenameEl.textContent = result.filename;
+
+      if (metaEl) {
+        const sizeKb = result.size >= 1024 * 1024
+          ? `${(result.size / (1024 * 1024)).toFixed(2)} MB`
+          : `${(result.size / 1024).toFixed(1)} KB`;
+        const pills = [`<span class="att-pill att-size">${sizeKb}</span>`];
+        if (result.ocr_used) {
+          pills.push(`<span class="att-pill att-ocr"><i class="fa-solid fa-magnifying-glass"></i> OCR</span>`);
+        }
+        if (typeof result.chunks_indexed === 'number' && result.chunks_indexed > 0) {
+          const chunksLabel = state.language === 'en' ? `${result.chunks_indexed} chunks` : `${result.chunks_indexed} أجزاء`;
+          pills.push(`<span class="att-pill att-rag"><i class="fa-solid fa-book-open"></i> ${chunksLabel}</span>`);
+        }
+        metaEl.innerHTML = pills.join('');
+      }
+
       previewBar.style.display = 'flex';
     }
 
@@ -1001,6 +1041,10 @@ async function uploadFileObject(file) {
 
 function clearAttachment() {
   state.attachedFile = null;
+  if (state.attachmentObjectUrl) {
+    URL.revokeObjectURL(state.attachmentObjectUrl);
+    state.attachmentObjectUrl = null;
+  }
   const previewBar = document.getElementById('attachment-preview-bar');
   if (previewBar) previewBar.style.display = 'none';
   ['file-upload-input', 'image-upload-input', 'camera-upload-input'].forEach(id => {
@@ -1406,6 +1450,20 @@ async function saveSettings() {
    =================================================================== */
 let currentGpaScale = 5.0;
 
+function isBrowserEnglish() {
+  const browserLang = (navigator.language || navigator.userLanguage || state.language || 'ar').toLowerCase();
+  if (browserLang.startsWith('ar')) return false;
+  if (browserLang.startsWith('en')) return true;
+  return state.language === 'en';
+}
+
+function getCourseDisplayName(course) {
+  if (!course) return '';
+  return isBrowserEnglish()
+    ? (course.name_en || course.name_ar || '')
+    : (course.name_ar || course.name_en || '');
+}
+
 async function fetchStudyPlan(forceRefresh = false) {
   if (!forceRefresh && Array.isArray(state.studyPlan) && state.studyPlan.length > 0) {
     return state.studyPlan;
@@ -1551,7 +1609,7 @@ async function loadStudyPlanIntoGPA() {
     tbody.appendChild(divider);
 
     levelsMap.get(lvl).forEach(course => {
-      const displayName = state.language === 'en' ? (course.name_en || course.name_ar) : (course.name_ar || course.name_en);
+      const displayName = getCourseDisplayName(course);
       addCourseRow(displayName, course.credit, '', course.course_id);
     });
   });
@@ -1579,7 +1637,7 @@ function refreshGpaLanguage() {
       const course = planById.get(cid);
       const input = row.querySelector('.course-name-input');
       if (course && input) {
-        input.value = state.language === 'en' ? (course.name_en || course.name_ar) : (course.name_ar || course.name_en);
+        input.value = getCourseDisplayName(course);
       }
     });
   }
@@ -2071,7 +2129,7 @@ function renderPrereqPlan() {
     const levelCourses = levelsMap.get(lvl);
 
     const cardsHtml = levelCourses.map(c => {
-      const name = isEn ? (c.name_en || c.name_ar) : (c.name_ar || c.name_en);
+      const name = getCourseDisplayName(c);
       const creditsText = isEn ? `${c.credit} cr` : `${c.credit} ساعات`;
       const passBtnLabel = isEn ? 'Pass' : 'اجتياز';
 
