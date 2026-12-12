@@ -222,11 +222,6 @@ class GpaRequest(BaseModel):
     previous_credits: Optional[float] = 0.0
     courses: List[GpaCourse]
 
-class PrereqRequest(BaseModel):
-    text: Optional[str] = ""
-    source_course: Optional[str] = ""
-    target_course: Optional[str] = ""
-
 # -----------------------------------------------------------------
 # Authentication endpoints (JWT based)
 # -----------------------------------------------------------------
@@ -450,101 +445,6 @@ async def get_chat_memory(session_id: str):
         "total_messages_seen": state.total_messages_seen,
         "updated_at": state.updated_at,
     }
-
-# -----------------------------------------------------------------
-# Local BERT Prerequisite Timing Classifier (ML)
-# -----------------------------------------------------------------
-_PREREQ_MODEL_DIR = os.environ.get(
-    "PREREQ_MODEL_DIR",
-    os.path.join(BASE_DIR, "ML"),
-)
-_PREREQ_LABELS_AR = {
-    "before": "متطلب سابق (يجب اجتيازه قبل تسجيل المادة)",
-    "before_or_concurrent": "متطلب سابق أو متزامن (يمكن دراسته قبل المادة أو معها في نفس الفصل)",
-    "concurrent": "متطلب متزامن (يُدرس مع المادة في نفس الفصل)",
-}
-_PREREQ_LABELS_EN = {
-    "before": "Prerequisite (must be completed before taking the course)",
-    "before_or_concurrent": "Prerequisite or Concurrent (can be taken before or alongside)",
-    "concurrent": "Concurrent (must be taken in the same semester)",
-}
-_prereq_tokenizer = None
-_prereq_model = None
-_prereq_torch = None
-
-
-def _resolve_prereq_model_dir() -> str:
-    env_dir = os.environ.get("PREREQ_MODEL_DIR", "").strip()
-    candidates = [
-        env_dir,
-        os.path.join(BASE_DIR, "ML"),
-        os.path.join(BASE_DIR, "ml"),
-    ]
-    for path in candidates:
-        if path and os.path.isdir(path) and os.path.isfile(os.path.join(path, "config.json")):
-            return path
-    return env_dir or os.path.join(BASE_DIR, "ML")
-
-
-def _run_prereq_prediction(text: str) -> Dict[str, Any]:
-    global _prereq_tokenizer, _prereq_model, _prereq_torch
-    if _prereq_tokenizer is None or _prereq_model is None:
-        model_dir = _resolve_prereq_model_dir()
-        if not os.path.isdir(model_dir):
-            raise FileNotFoundError(
-                f"مجلد الموديل غير موجود على السيرفر: {model_dir} — تأكد من رفع مجلد ML/Fine-tuning-lora إلى المستودع على GitHub/Render"
-            )
-        import torch
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer
-
-        _prereq_torch = torch
-        _prereq_tokenizer = AutoTokenizer.from_pretrained(model_dir)
-        _prereq_model = AutoModelForSequenceClassification.from_pretrained(model_dir)
-        _prereq_model.eval()
-
-    inputs = _prereq_tokenizer(
-        text,
-        truncation=True,
-        max_length=512,
-        return_tensors="pt",
-    )
-    with _prereq_torch.no_grad():
-        outputs = _prereq_model(**inputs)
-        probs = _prereq_torch.softmax(outputs.logits, dim=-1)[0]
-
-    id2label = _prereq_model.config.id2label
-    probabilities: Dict[str, float] = {}
-    best_idx = int(_prereq_torch.argmax(probs).item())
-    for idx, prob in enumerate(probs.tolist()):
-        label = id2label.get(idx) or id2label.get(str(idx)) or str(idx)
-        probabilities[label] = round(prob * 100, 2)
-
-    best_label = id2label.get(best_idx) or id2label.get(str(best_idx)) or str(best_idx)
-    return {
-        "input": text,
-        "label": best_label,
-        "label_ar": _PREREQ_LABELS_AR.get(best_label, best_label),
-        "label_en": _PREREQ_LABELS_EN.get(best_label, best_label),
-        "confidence": probabilities[best_label],
-        "probabilities": probabilities,
-    }
-
-
-@app.post("/api/prereq/predict")
-async def predict_prerequisite(data: PrereqRequest):
-    text = (data.text or "").strip()
-    if not text:
-        parts = [p.strip() for p in (data.source_course or "", data.target_course or "") if p and p.strip()]
-        text = " -> ".join(parts)
-    if not text:
-        raise HTTPException(status_code=400, detail="يرجى إدخال نص المتطلب أو رموز المواد")
-    try:
-        return _run_prereq_prediction(text)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"خطأ في تشغيل الموديل المحلي: {str(e)}")
-
 
 class PassedCourseRequest(BaseModel):
     course_id: str
@@ -1006,49 +906,6 @@ async def generate_flashcards(data: Dict[str, Any] = Body(...)):
         },
     ]
     return {"topic": topic, "flashcards": cards}
-
-@app.post("/api/quiz/generate")
-async def generate_quiz(data: Dict[str, Any] = Body(...)):
-    topic = data.get("topic", "المفاهيم الأكاديمية والتخصص")
-    questions = [
-        {
-            "id": 1,
-            "question": f"في سياق دراسة {topic}، ما هو المبدأ الأساسي لتحقيق أعلى كفاءة وجودة؟",
-            "options": [
-                "الفهم المنهجي وتطبيق معايير التحليل والدقة",
-                "الحفظ العشوائي بدون تطبيق عملي",
-                "تجاهل خطوات الحل الرياضية والبرمجية",
-                "الاعتماد على إجابات غير موثقة علمياً",
-            ],
-            "correct": 0,
-            "explanation": "الفهم المنهجي والتحليل الدقيق هما أساس التفوق في المقررات الجامعية.",
-        },
-        {
-            "id": 2,
-            "question": "ما هي الفائدة الأساسية للتوثيق العلمي بنظام APA في الأبحاث والواجبات؟",
-            "options": [
-                "حفظ الأمانة العلمية وتسهيل وصول القارئ للمصادر",
-                "زيادة عدد صفحات البحث دون محتوى",
-                "إلغاء قائمة المراجع في نهاية البحث",
-                "تغيير محتوى النتائج دون تدقيق",
-            ],
-            "correct": 0,
-            "explanation": "التوثيق العلمي المعتمد يضمن الأمانة العلمية ويوفر مرجعية دقيقة للمعلومات.",
-        },
-        {
-            "id": 3,
-            "question": "أي من الاستراتيجيات التالية هو الأفضل لتثبيت المعلومات قبل الاختبارات النهائية؟",
-            "options": [
-                "القراءة السريعة ليلة الاختبار فقط",
-                "الاسترجاع النشط والتكرار المتباعد (Active Recall & Spaced Repetition)",
-                "إعادة كتابة المحاضرة حرفياً دون فهم",
-                "تجنب حل أي نماذج سابقة",
-            ],
-            "correct": 1,
-            "explanation": "أثبتت الأبحاث الإدراكية أن التكرار المتباعد والاسترجاع النشط يرفعان معدل التذكر لأكثر من 85%.",
-        },
-    ]
-    return {"topic": topic, "questions": questions}
 
 # -----------------------------------------------------------------
 # Front‑end serving & health check
