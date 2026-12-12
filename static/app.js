@@ -1365,6 +1365,8 @@ function updateAuthUI(user) {
 
     if (navAuthLabel) navAuthLabel.textContent = user.full_name.split(' ')[0];
     if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-graduate';
+    const navAuthBtn = document.getElementById('nav-auth-btn');
+    if (navAuthBtn) navAuthBtn.title = state.language === 'en' ? 'Account Settings' : 'إعدادات الحساب';
 
     if (settingsName) settingsName.textContent = user.full_name;
     if (settingsUsername) settingsUsername.textContent = user.student_id ? `الرقم الجامعي: ${user.student_id}` : `@${user.username}`;
@@ -1383,6 +1385,8 @@ function updateAuthUI(user) {
 
     if (navAuthLabel) navAuthLabel.textContent = i18n[state.language]?.login_btn || 'تسجيل الدخول';
     if (navAuthIcon) navAuthIcon.className = 'fa-solid fa-user-lock';
+    const navAuthBtn = document.getElementById('nav-auth-btn');
+    if (navAuthBtn) navAuthBtn.title = state.language === 'en' ? 'Login / Register' : 'تسجيل الدخول / إنشاء حساب';
 
     if (settingsName) settingsName.textContent = i18n[state.language]?.guest_name || 'طالب جامعي';
     if (settingsUsername) settingsUsername.textContent = '@student';
@@ -1393,43 +1397,8 @@ function updateAuthUI(user) {
 }
 
 async function saveSettings() {
-  const majorSelect = document.getElementById('setting-major');
-  const major = majorSelect ? majorSelect.value : state.major;
-
-  setMajor(major);
-
-  // If user is authenticated, update their record in the database
-  if (state.token) {
-    try {
-      const res = await fetch('/api/auth/update-major', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${state.token}`
-        },
-        body: JSON.stringify({ major })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || 'تعذر تحديث التخصص');
-      }
-      if (state.currentUser) {
-        state.currentUser.major = major;
-      }
-    } catch (err) {
-      console.warn('Major update failed:', err);
-    }
-  }
-
-  // Update sidebar major display only if user is logged in
-  const userMajorEl = document.getElementById('user-display-major');
-  if (userMajorEl && state.currentUser) {
-    userMajorEl.innerHTML = `<i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(major)}`;
-    userMajorEl.style.display = '';
-  }
-
+  // Student major is locked to their account and cannot be changed
   closeModal('settings-modal');
-  showToast(state.language === 'ar' ? 'تم حفظ وتحديث التخصص الجامعي بنجاح!' : 'University major saved and updated successfully!', 'success');
 }
 
 /* ===================================================================
@@ -2152,12 +2121,19 @@ function renderPrereqPlan() {
       `;
     }).join('');
 
+    const countLabel = isEn ? `${levelCourses.length} courses` : `${levelCourses.length} مواد`;
     return `
       <div class="prereq-level-group">
-        <div class="prereq-level-header">
-          <i class="fa-solid fa-layer-group"></i>
-          <span>${escapeHtml(levelTitle)}</span>
-        </div>
+        <button type="button" class="prereq-level-header" onclick="this.parentElement.classList.toggle('collapsed')">
+          <span class="prereq-level-title">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>${escapeHtml(levelTitle)}</span>
+          </span>
+          <span class="prereq-level-right">
+            <span class="prereq-level-count">${escapeHtml(countLabel)}</span>
+            <i class="fa-solid fa-chevron-down prereq-level-chevron"></i>
+          </span>
+        </button>
         <div class="prereq-level-courses">
           ${cardsHtml}
         </div>
