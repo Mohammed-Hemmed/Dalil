@@ -30,7 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css?v=20261207_2">
+  <link rel="stylesheet" href="/static/style.css?v=20261213_1">
 </head>
 <body class="light-mode" id="app-body">
   
@@ -61,8 +61,8 @@
         </button>
       </div>
 
-      <!-- University Quick Tools Section -->
-      <div class="sidebar-section">
+      <!-- University Quick Tools Section (visible only when logged in) -->
+      <div class="sidebar-section" id="uni-tools-section" style="display: none;">
         <div class="section-title">
           <i class="fa-solid fa-graduation-cap"></i>
           <span data-i18n="uni_tools">أدوات الطالب الجامعي</span>
@@ -272,8 +272,10 @@
             </button>
           </div>
 
-          <!-- File Upload Input (hidden) -->
-          <input type="file" id="file-upload-input" style="display: none;" accept=".txt,.pdf,.docx,.md,.csv,.py,.json,.png,.jpg,.jpeg,.webp,.bmp,.tiff,.tif" onchange="handleFileUpload(event)">
+          <!-- File, Image & Camera Upload Inputs (hidden) -->
+          <input type="file" id="file-upload-input" style="display: none;" accept=".txt,.pdf,.docx,.md,.csv,.py,.json,.doc,.xls,.xlsx,.ppt,.pptx" onchange="handleFileUpload(event)">
+          <input type="file" id="image-upload-input" style="display: none;" accept="image/*" onchange="handleFileUpload(event)">
+          <input type="file" id="camera-upload-input" style="display: none;" accept="image/*" capture="environment" onchange="handleFileUpload(event)">
 
           <!-- Main Input Capsule -->
           <div class="container-ia-chat" dir="ltr">
@@ -307,7 +309,9 @@
             <div class="container-upload-files">
               <svg
                 class="upload-file"
-                onclick="document.getElementById('file-upload-input').click()"
+                onclick="openCameraPicker()"
+                title="التقاط صورة بالكاميرا"
+                aria-label="Camera"
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
                 height="24"
@@ -322,7 +326,9 @@
               </svg>
               <svg
                 class="upload-file"
-                onclick="document.getElementById('file-upload-input').click()"
+                onclick="document.getElementById('image-upload-input').click()"
+                title="اختيار صورة من الجهاز"
+                aria-label="Photos"
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
                 height="24"
@@ -343,6 +349,8 @@
               <svg
                 class="upload-file"
                 onclick="document.getElementById('file-upload-input').click()"
+                title="اختيار ملف من الجهاز"
+                aria-label="Files"
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
                 height="24"
@@ -845,12 +853,38 @@
     </div>
   </div>
 
+  <!-- Camera Capture Modal (for desktop / live camera) -->
+  <div class="modal-overlay" id="camera-modal">
+    <div class="modal-box camera-modal-box">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-camera modal-title-icon"></i>
+          <div>
+            <h3>التقاط صورة بالكاميرا</h3>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeCameraModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body camera-modal-body">
+        <video id="camera-preview-video" autoplay playsinline muted></video>
+        <div class="camera-modal-actions">
+          <button type="button" class="modal-btn secondary-btn" onclick="closeCameraModal()">إلغاء</button>
+          <button type="button" class="primary-btn" onclick="captureCameraPhoto()">
+            <i class="fa-solid fa-camera"></i> التقاط وإرفاق
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Audio Element for timer completion -->
   <audio id="timer-sound" preload="auto">
     <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
   </audio>
 
   <!-- Application Logic -->
-  <script src="/static/app.js?v=20261207_3"></script>
+  <script src="/static/app.js?v=20261213_1"></script>
 </body>
 </html>
