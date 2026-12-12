@@ -1104,8 +1104,11 @@ html[lang="en"] .tool-btn:hover {
 /* Attachment Preview Card */
 .attachment-preview-bar {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   padding-bottom: 4px;
+  max-height: 150px;
+  overflow-y: auto;
   animation: attSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
