@@ -1,5 +1,5 @@
 """
-UNIMATE - Smart University Assistant Backend (FastAPI)
+Dalil - Smart University Assistant Backend (FastAPI)
 Modularized: auth.py for JWT/Bcrypt, database.py for SQL (SQLite or Postgres), ai_model.py for AI.
 """
 import asyncio
@@ -40,21 +40,21 @@ except ImportError:
 
 try:
     import ai_model
-    print("[UNIMATE] Successfully loaded AI model from ai_model.py")
+    print("[Dalil] Successfully loaded AI model from ai_model.py")
 except Exception as err:
-    print(f"[UNIMATE WARNING] Failed to import ai_model: {err}")
-    class MockUnimateAI:
+    print(f"[Dalil WARNING] Failed to import ai_model: {err}")
+    class MockDalilAI:
         def predict(self, prompt: str, major: str = "عام", language: str = "ar") -> str:
             return (
-                f"### 🎓 مرحباً بك في UNIMATE ({major})\n\n"
+                f"### 🎓 مرحباً بك في Dalil ({major})\n\n"
                 f"تم استلام استفسارك: **{prompt}**\n\n"
                 f"> *تنبيه:* تعذر تشغيل الموديل، السبب: `{err}`"
             )
     class MockAIModule:
-        UnimateAI = MockUnimateAI
+        DalilAI = MockDalilAI
         @staticmethod
         def get_ai_response(prompt: str, major: str = "عام", language: str = "ar") -> str:
-            return MockUnimateAI().predict(prompt, major, language)
+            return MockDalilAI().predict(prompt, major, language)
     ai_model = MockAIModule()
 
 try:
@@ -117,7 +117,7 @@ def get_integrated_assistant() -> IntegratedAssistant:
 # FastAPI app configuration
 # -----------------------------------------------------------------
 app = FastAPI(
-    title="UNIMATE API",
+    title="Dalil API",
     description="Smart University Assistant Backend with SQL Auth & Python AI Engine",
     version="2.0.0",
 )
@@ -412,7 +412,7 @@ async def chat_endpoint(
             "retrieved_count": len(result.retrieved_chunks),
         }
     except Exception as exc:
-        print(f"[UNIMATE RAG+CHAT WARNING] Falling back to legacy ai_model: {exc}")
+        print(f"[Dalil RAG+CHAT WARNING] Falling back to legacy ai_model: {exc}")
         reply = ai_model.get_ai_response(
             prompt=query,
             major=major,
@@ -916,7 +916,7 @@ async def serve_index():
     if os.path.exists(index_path):
         with open(index_path, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
-    return HTMLResponse("<h1>Unimate is starting up… Please refresh in a moment.</h1>")
+    return HTMLResponse("<h1>Dalil is starting up… Please refresh in a moment.</h1>")
 
 @app.get("/api/health")
 async def health_check():
@@ -933,7 +933,7 @@ async def health_check():
         rag_info = {"rag_error": str(exc)}
     return {
         "status": "ok",
-        "app": "UNIMATE",
+        "app": "Dalil",
         "version": "2.1.0",
         "database": db_status,
         **rag_info,

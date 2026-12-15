@@ -1,5 +1,5 @@
 /**
- * UNIMATE - Front-end Application Controller
+ * Dalil - Front-end Application Controller
  * Handles Chat, History, Voice, Markdown, GPA, Pomodoro, Flashcards & Quiz
  */
 
@@ -8,7 +8,7 @@ const state = {
   currentChatId: null,
   chats: {}, // { id: { title, messages: [{ role, content, timestamp }] } }
   major: 'علوم الحاسب وتقنية المعلومات',
-  token: localStorage.getItem('unimate_token') || null,
+  token: localStorage.getItem('Dalil_token') || null,
   currentUser: null,
   language: 'ar',
   theme: 'light',
@@ -70,7 +70,7 @@ const i18n = {
     card_4_title: 'صياغة مراجع وبحوث APA',
     card_4_desc: 'توثيق علمي احترافي للأبحاث والواجبات الجامعية.',
     input_placeholder: 'اكتب سؤالك، واجبك، أو الصق محتوى المحاضرة هنا... (Enter للإرسال)',
-    disclaimer: 'قد يخطئ Unimate أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.',
+    disclaimer: 'قد يخطئ Dalil أحياناً، احرص على مراجعة المصادر والمراجع الأكاديمية الرسمية المعتمدة من جامعتك.',
     copied: 'تم النسخ!',
     copy: 'نسخ',
     close_btn: 'إغلاق',
@@ -136,7 +136,7 @@ const i18n = {
     card_4_title: 'APA 7th Research Citations',
     card_4_desc: 'Accurate formatting for academic bibliographies and in-text cites.',
     input_placeholder: 'Ask a question, paste lecture slides, or describe your assignment... (Enter to send)',
-    disclaimer: 'Unimate may produce errors. Always verify with official course syllabi and scholarly textbooks.',
+    disclaimer: 'Dalil may produce errors. Always verify with official course syllabi and scholarly textbooks.',
     copied: 'Copied!',
     copy: 'Copy',
     close_btn: 'Close',
@@ -188,14 +188,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function loadStoredPreferences() {
-  const savedTheme = localStorage.getItem('unimate_theme') || 'light';
+  const savedTheme = localStorage.getItem('Dalil_theme') || 'light';
   setTheme(savedTheme);
 
   const browserDefaultLang = (navigator.language || navigator.userLanguage || '').toLowerCase().startsWith('en') ? 'en' : 'ar';
-  const savedLang = localStorage.getItem('unimate_lang') || browserDefaultLang;
+  const savedLang = localStorage.getItem('Dalil_lang') || browserDefaultLang;
   setLanguage(savedLang);
 
-  const savedMajor = localStorage.getItem('unimate_major') || 'علوم الحاسب وتقنية المعلومات';
+  const savedMajor = localStorage.getItem('Dalil_major') || 'علوم الحاسب وتقنية المعلومات';
   setMajor(savedMajor);
 
   // Check SQL authentication
@@ -212,7 +212,7 @@ async function loadStoredPreferences() {
         }
       } else {
         // Token expired or invalid
-        localStorage.removeItem('unimate_token');
+        localStorage.removeItem('Dalil_token');
         state.token = null;
       }
     } catch (e) {
@@ -226,7 +226,7 @@ async function loadStoredPreferences() {
 
 function setMajor(major) {
   state.major = major;
-  localStorage.setItem('unimate_major', major);
+  localStorage.setItem('Dalil_major', major);
 
   const navMajorVal = document.getElementById('nav-major-value');
   if (navMajorVal) navMajorVal.textContent = major;
@@ -255,7 +255,7 @@ function initMarkedRenderer() {
    CHAT MANAGEMENT
    =================================================================== */
 function initChatHistory() {
-  const stored = localStorage.getItem('unimate_chats');
+  const stored = localStorage.getItem('Dalil_chats');
   if (stored) {
     try {
       state.chats = JSON.parse(stored);
@@ -276,7 +276,7 @@ function initChatHistory() {
 }
 
 function saveChatsToStorage() {
-  localStorage.setItem('unimate_chats', JSON.stringify(state.chats));
+  localStorage.setItem('Dalil_chats', JSON.stringify(state.chats));
   renderChatHistoryList();
 }
 
@@ -450,9 +450,9 @@ function exportChatMarkdown() {
     return;
   }
   const chat = state.chats[state.currentChatId];
-  let md = `# UNIMATE Study Notes - ${chat.title}\nDate: ${new Date().toLocaleDateString()}\nMajor: ${state.major}\n\n---\n\n`;
+  let md = `# Dalil Study Notes - ${chat.title}\nDate: ${new Date().toLocaleDateString()}\nMajor: ${state.major}\n\n---\n\n`;
   chat.messages.forEach(m => {
-    const sender = m.role === 'user' ? '🧑‍🎓 الطالب (Student)' : '🎓 UNIMATE Assistant';
+    const sender = m.role === 'user' ? '🧑‍🎓 الطالب (Student)' : '🎓 Dalil Assistant';
     md += `### ${sender}\n\n${m.content}\n\n---\n\n`;
   });
 
@@ -460,7 +460,7 @@ function exportChatMarkdown() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Unimate_${chat.title.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '_').slice(0, 20)}.md`;
+  a.download = `Dalil_${chat.title.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '_').slice(0, 20)}.md`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -624,7 +624,7 @@ function appendMessageToDOM(role, content, animate = true) {
   if (role === 'user') {
     avatar.innerHTML = `<i class="fa-solid fa-graduation-cap"></i>`;
   } else {
-    avatar.innerHTML = `<img src="/assets/Dalil_logo.png" alt="Unimate Avatar">`;
+    avatar.innerHTML = `<img src="/assets/Dalil_logo.png" alt="Dalil Avatar">`;
   }
 
   const body = document.createElement('div');
@@ -701,7 +701,7 @@ function showTypingIndicator() {
   row.className = 'message-row assistant-row typing-indicator-row';
   row.innerHTML = `
     <div class="message-avatar assistant-avatar-badge">
-      <img src="/assets/Dalil_logo.png" alt="Unimate">
+      <img src="/assets/Dalil_logo.png" alt="Dalil">
     </div>
     <div class="message-body">
       <div class="typing-loader-wrap">
@@ -1212,7 +1212,7 @@ function selectModel(mode, name, desc) {
 
 function setTheme(theme) {
   state.theme = theme;
-  localStorage.setItem('unimate_theme', theme);
+  localStorage.setItem('Dalil_theme', theme);
   const body = document.getElementById('app-body');
   const themeToggleInput = document.getElementById('themeToggle');
 
@@ -1229,7 +1229,7 @@ function setTheme(theme) {
 
 function setLanguage(lang) {
   state.language = lang;
-  localStorage.setItem('unimate_lang', lang);
+  localStorage.setItem('Dalil_lang', lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
 
@@ -1344,7 +1344,7 @@ async function submitLogin(event) {
     }
 
     state.token = data.token;
-    localStorage.setItem('unimate_token', data.token);
+    localStorage.setItem('Dalil_token', data.token);
     updateAuthUI(data.user);
     closeModal('auth-modal');
     showToast(`مرحباً بك يا ${data.user.full_name}! تم تسجيل الدخول بنجاح.`, 'success');
@@ -1411,7 +1411,7 @@ async function submitRegister(event) {
     }
 
     state.token = data.token;
-    localStorage.setItem('unimate_token', data.token);
+    localStorage.setItem('Dalil_token', data.token);
     updateAuthUI(data.user);
     closeModal('auth-modal');
     showToast(`تهانينا يا ${data.user.full_name}! تم إنشاء حسابك وحفظ تخصصك بنجاح.`, 'success');
@@ -1437,12 +1437,12 @@ async function handleLogout(event) {
   }
 
   // Clear authentication token
-  localStorage.removeItem('unimate_token');
+  localStorage.removeItem('Dalil_token');
   state.token = null;
   state.currentUser = null;
 
   // Clear chat session and stored conversations
-  localStorage.removeItem('unimate_chats');
+  localStorage.removeItem('Dalil_chats');
   state.chats = {};
   state.currentChatId = null;
 
@@ -1945,7 +1945,7 @@ async function loadPassedCourses() {
     }
   }
   try {
-    const saved = JSON.parse(localStorage.getItem('unimate_guest_passed_courses') || '[]');
+    const saved = JSON.parse(localStorage.getItem('Dalil_guest_passed_courses') || '[]');
     state.passedCourses = Array.isArray(saved) ? saved : [];
   } catch {
     state.passedCourses = [];
@@ -1983,7 +1983,7 @@ async function toggleCoursePassed(courseId) {
       console.warn('Failed to sync passed course:', err);
     }
   } else {
-    localStorage.setItem('unimate_guest_passed_courses', JSON.stringify(state.passedCourses));
+    localStorage.setItem('Dalil_guest_passed_courses', JSON.stringify(state.passedCourses));
   }
 }
 
