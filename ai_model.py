@@ -93,7 +93,7 @@ class DalilAI:
                         return text
                 except Exception as fallback_err:
                     print(f"[Dalil AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
-            return f"⚠️ حدث خطأ أثناء الاتصال بالموديل: {err_msg}"
+            return "⚠️ تعذر الاتصال بنموذج الذكاء الاصطناعي حالياً. يرجى المحاولة مرة أخرى لاحقاً."
         except Exception as err:
             err_msg = str(err)
             print(f"[Dalil AI] Primary model '{self.model_name}' encountered an error: {err_msg}")
@@ -105,7 +105,7 @@ class DalilAI:
                         return text
                 except Exception as fallback_err:
                     print(f"[Dalil AI] Fallback model '{FALLBACK_MODEL}' also failed: {fallback_err}")
-            return f"⚠️ حدث خطأ أثناء الاتصال بالموديل: {err_msg}"
+            return "⚠️ تعذر الاتصال بنموذج الذكاء الاصطناعي حالياً. يرجى المحاولة مرة أخرى لاحقاً."
 
         return "لم يتم استلام رد من الموديل."
 
